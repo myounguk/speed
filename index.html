@@ -167,7 +167,7 @@
             font-size: 15px;
         }
 
-        /* 기계식 버튼 패널 (상단 2개, 하단 3개 배치) */
+        /* 버튼 패널 */
         .control-panel-top {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -305,10 +305,10 @@
 </head>
 <body>
 
-    <!-- 상단 모드 -->
+    <!-- 상단 모드 (기본값: GPS ON) -->
     <div class="mode-bar">
         <span>MODE:</span>
-        <button class="mode-toggle" id="btnMode" onclick="toggleGPSMode()">🛰️ GPS 수신: OFF (테스트용)</button>
+        <button class="mode-toggle gps-active" id="btnMode" onclick="toggleGPSMode()">🛰️ GPS 모드: ON (실제 주행용)</button>
     </div>
 
     <!-- 미터기 본체 -->
@@ -331,7 +331,7 @@
             </div>
 
             <div class="display-row" style="border-top: 1px dashed #112818; padding-top:4px; margin-top:4px;">
-                <span class="display-label" style="color:#aa8822;">1인당 (<span id="txtPaxCount">4</span>명)</span>
+                <span class="display-label" style="color:#aa8822;">1인당 (<span id="txtPaxCount">1</span>명)</span>
                 <div class="split-fare digital-num" id="txtPerPerson">0</div>
             </div>
 
@@ -346,16 +346,16 @@
             </div>
         </div>
 
-        <!-- 메인 버튼 (주행 / 지불) -->
+        <!-- 메인 버튼 -->
         <div class="control-panel-top">
             <button class="btn-taxi btn-run" id="btnRun" onclick="handleRun()">주 행</button>
             <button class="btn-taxi btn-stop" onclick="handleStop()">지 불</button>
         </div>
 
-        <!-- 서브 버튼 (할증 / 인원 / 빈차 초기화) -->
+        <!-- 서브 버튼 (기본 1명) -->
         <div class="control-panel-sub">
             <button class="btn-taxi btn-sub btn-surcharge" id="btnSurcharge" onclick="handleSurcharge()">할 증</button>
-            <button class="btn-taxi btn-sub btn-pax" id="btnPax" onclick="handlePax()">인원 (4명)</button>
+            <button class="btn-taxi btn-sub btn-pax" id="btnPax" onclick="handlePax()">인원 (1명)</button>
             <button class="btn-taxi btn-sub btn-reset" onclick="handleReset(false)">빈차 (초기화)</button>
         </div>
 
@@ -415,11 +415,11 @@
             beep(600, 0.07, 'triangle'); setTimeout(() => beep(400, 0.12, 'triangle'), 80);
         };
 
-        /* === 2. 상태 변수 === */
+        /* === 2. 상태 변수 (기본값: 1명, GPS ON) === */
         let isDriving = false;
         let isSurcharge = false;
-        let useRealGPS = true;
-        let paxCount = 4;
+        let useRealGPS = true; // 기본적으로 실제 GPS 사용
+        let paxCount = 1;      // 기본 1명으로 시작
         
         let totalFare = 0;
         let distanceKm = 0;
@@ -430,6 +430,7 @@
         let horseX = -40;
         let prevLat = null, prevLon = null;
         let watchId = null;
+        let wakeLock = null;   // 화면 꺼짐 방지 객체
 
         // 시계
         setInterval(() => {
@@ -438,7 +439,21 @@
                 String(now.getHours()).padStart(2,'0') + ":" + String(now.getMinutes()).padStart(2,'0');
         }, 1000);
 
-        /* === 3. 모드 전환 === */
+        /* === 3. 화면 꺼짐 방지 함수 === */
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (err) {}
+        }
+        function releaseWakeLock() {
+            if (wakeLock !== null) {
+                wakeLock.release().then(() => wakeLock = null);
+            }
+        }
+
+        /* === 4. 모드 전환 === */
         function toggleGPSMode() {
             playBtnSound();
             if (isDriving) {
@@ -456,7 +471,7 @@
             }
         }
 
-        /* === 4. 주행 및 시뮬레이션 === */
+        /* === 5. 주행 및 시뮬레이션 === */
         function handleRun() {
             playBtnSound();
             isDriving = !isDriving;
@@ -469,6 +484,7 @@
                 btn.classList.add('driving');
                 lamp.innerText = "주 행";
                 lamp.className = "lamp active-green";
+                requestWakeLock(); // 화면 안 꺼지게 유지
 
                 if (useRealGPS) {
                     startGPSTracking();
@@ -482,6 +498,7 @@
                 lamp.className = "lamp active-amber";
                 clearInterval(simTimer);
                 if (watchId) navigator.geolocation.clearWatch(watchId);
+                releaseWakeLock(); // 정지 시 화면 잠금 해제
                 currentSpeed = 0;
                 renderUI();
             }
@@ -524,7 +541,7 @@
             calculateAndAddFare(deltaDist);
         }
 
-        /* === 5. GPS 연동 === */
+        /* === 6. 실제 스마트폰 GPS 연동 === */
         function startGPSTracking() {
             if (!navigator.geolocation) {
                 alert("GPS를 지원하지 않는 브라우저입니다.");
@@ -558,7 +575,7 @@
             return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
         }
 
-        /* === 6. 기타 제어 및 초기화(빈차) === */
+        /* === 7. 기타 제어 및 인원 변경 (1~6명 순환) === */
         function handleSurcharge() {
             playBtnSound();
             isSurcharge = !isSurcharge;
@@ -570,7 +587,8 @@
 
         function handlePax() {
             playBtnSound();
-            paxCount = paxCount >= 6 ? 2 : paxCount + 1;
+            // 1명부터 6명까지 순환 (1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 1)
+            paxCount = paxCount >= 6 ? 1 : paxCount + 1;
             document.getElementById('txtPaxCount').innerText = paxCount;
             document.getElementById('btnPax').innerText = `인원 (${paxCount}명)`;
             renderUI();
@@ -597,35 +615,36 @@
             document.getElementById('receiptModal').style.display = 'flex';
         }
 
-        // 빈차 (초기화) 함수
         function handleReset(fromModal) {
             if (!fromModal && totalFare > 0) {
                 if (!confirm("현재 기록된 요금을 0원으로 초기화할까요?")) return;
             }
             playResetSound();
 
-            // 주행 중이면 정지
             if (isDriving) {
                 isDriving = false;
                 clearInterval(simTimer);
                 if (watchId) navigator.geolocation.clearWatch(watchId);
+                releaseWakeLock();
             }
 
-            // 데이터 0으로 리셋
             totalFare = 0;
             distanceKm = 0;
             currentSpeed = 0;
             lastFareTick = 0;
             isSurcharge = false;
+            paxCount = 1; // 초기화 시 인원도 기본 1명으로 복귀
             horseX = -40;
 
-            // UI 원상복구
             const btnRun = document.getElementById('btnRun');
             btnRun.innerText = "주 행";
             btnRun.classList.remove('driving');
 
             document.getElementById('btnSurcharge').classList.remove('active');
             document.getElementById('lampSurcharge').className = "lamp";
+
+            document.getElementById('txtPaxCount').innerText = paxCount;
+            document.getElementById('btnPax').innerText = `인원 (${paxCount}명)`;
 
             const lampStatus = document.getElementById('lampStatus');
             lampStatus.innerText = "빈 차";
