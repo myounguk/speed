@@ -112,11 +112,6 @@
         }
         .timer-display b { color: var(--led-green); }
 
-        .mode-toggle-group {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
         .mode-toggle {
             background: #1e1f22;
             border: 1px solid #444;
@@ -130,11 +125,6 @@
             border-color: var(--led-green);
             color: var(--led-green);
             background: #00220d;
-        }
-        .mode-toggle.pip-btn {
-            border-color: #38bdf8;
-            color: #38bdf8;
-            background: #08212e;
         }
 
         /* 2. 미터기 본체 */
@@ -385,50 +375,6 @@
             font-size: 10px;
         }
 
-        /* 자동 앱 설치 배너 */
-        .install-banner {
-            display: none;
-            position: fixed;
-            bottom: 15px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: calc(100% - 24px);
-            max-width: 400px;
-            background: linear-gradient(135deg, #1f2228, #121316);
-            border: 2px solid var(--taxi-yellow);
-            border-radius: 12px;
-            padding: 12px 14px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.8);
-            z-index: 1000;
-            align-items: center;
-            justify-content: space-between;
-            animation: slideUp 0.4s ease-out;
-        }
-        @keyframes slideUp { from { transform: translate(-50%, 40px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
-
-        .install-info { display: flex; align-items: center; gap: 10px; }
-        .install-info span { font-size: 20px; }
-        .install-text b { font-size: 13px; color: #fff; display: block; }
-        .install-text small { font-size: 11px; color: #aaa; }
-        .btn-do-install {
-            background: var(--taxi-yellow);
-            color: #000;
-            border: none;
-            border-radius: 6px;
-            padding: 8px 14px;
-            font-weight: 700;
-            font-size: 12px;
-            cursor: pointer;
-        }
-        .btn-close-install {
-            background: transparent;
-            color: #777;
-            border: none;
-            font-size: 16px;
-            padding: 0 4px;
-            cursor: pointer;
-        }
-
         /* 영수증 모달 */
         .modal-overlay {
             display: none;
@@ -469,10 +415,6 @@
         .modal-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
         .btn-modal-reset { background: #222; color: #fff; border: none; padding: 9px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
         .btn-close { background: #e5e5e5; color: #333; border: none; padding: 9px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
-
-        /* PiP 캔버스 및 비디오 엔진 (화면에 안보임) */
-        #pipCanvas { display: none; }
-        #pipVideo { display: none; }
     </style>
 </head>
 <body>
@@ -483,10 +425,7 @@
             <div class="taxi-roof-lamp lamp-vacant" id="taxiRoofLamp">TAXI</div>
             <div class="timer-bar">
                 <span class="timer-display">경과시간 <b id="timerText">00:00:00</b></span>
-                <div class="mode-toggle-group">
-                    <button class="mode-toggle pip-btn" id="btnPip" onclick="togglePip(true)">🔲 미니창</button>
-                    <button class="mode-toggle gps-active" id="btnMode" onclick="toggleGPSMode()">🛰️ GPS: ON</button>
-                </div>
+                <button class="mode-toggle gps-active" id="btnMode" onclick="toggleGPSMode()">🛰️ GPS: ON</button>
             </div>
         </div>
 
@@ -564,21 +503,6 @@
         </div>
     </div>
 
-    <!-- 자동 앱 설치 배너 -->
-    <div class="install-banner" id="installBanner">
-        <div class="install-info">
-            <span>🚕</span>
-            <div class="install-text">
-                <b>N-METER 앱 설치</b>
-                <small>홈 화면에 진짜 앱으로 설치하기</small>
-            </div>
-        </div>
-        <div style="display:flex; align-items:center; gap:6px;">
-            <button class="btn-do-install" onclick="triggerPWAInstall()">설치</button>
-            <button class="btn-close-install" onclick="closeInstallBanner()">✕</button>
-        </div>
-    </div>
-
     <!-- 영수증 모달 -->
     <div class="modal-overlay" id="receiptModal">
         <div class="receipt-card">
@@ -602,41 +526,7 @@
         </div>
     </div>
 
-    <!-- ⭐ 자동 PiP(Auto Picture-in-Picture) 지원 비디오 요소 -->
-    <canvas id="pipCanvas" width="480" height="260"></canvas>
-    <video id="pipVideo" autoplay muted playsinline autopictureinpicture></video>
-
     <script>
-        /* === PWA 설치 등록 === */
-        let deferredPrompt = null;
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('sw.js').catch(() => {});
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            setTimeout(() => {
-                document.getElementById('installBanner').style.display = 'flex';
-            }, 1500);
-        });
-
-        function triggerPWAInstall() {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                deferredPrompt.userChoice.then((choice) => {
-                    if (choice.outcome === 'accepted') {
-                        document.getElementById('installBanner').style.display = 'none';
-                    }
-                    deferredPrompt = null;
-                });
-            }
-        }
-
-        function closeInstallBanner() {
-            document.getElementById('installBanner').style.display = 'none';
-        }
-
         /* === 사운드 시스템 === */
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         function beep(freq, duration, type='sine') {
@@ -679,7 +569,6 @@
         let waitingSeconds = 0;
         let distanceAfterBase = 0;
 
-        /* 터널 추측항법 변수 */
         let lastKnownSpeed = 0;
         let lastGPSUpdateTime = 0;
         let isTunnelMode = false;
@@ -692,8 +581,8 @@
         let watchId = null;
         let wakeLock = null;
 
-        /* 지도앱 전환 시 튕김 방지 백업 저장 */
-        const STORAGE_KEY = 'nmeter_active_save_v1';
+        /* 실시간 자동 저장 (아이폰 백그라운드 리셋 원천 방지) */
+        const STORAGE_KEY = 'nmeter_active_save_ios';
         function saveTripState() {
             if (!isDriving && meterFare === 0) {
                 localStorage.removeItem(STORAGE_KEY);
@@ -754,7 +643,7 @@
                 String(now.getHours()).padStart(2,'0') + ":" + String(now.getMinutes()).padStart(2,'0');
         }, 1000);
 
-        /* 화면 꺼짐 방지(Wake Lock) 유지 */
+        /* 화면 꺼짐 방지 */
         async function requestWakeLock() {
             try {
                 if ('wakeLock' in navigator) {
@@ -767,6 +656,11 @@
                 wakeLock.release().then(() => wakeLock = null);
             }
         }
+        document.addEventListener('visibilitychange', async () => {
+            if (isDriving && document.visibilityState === 'visible') {
+                await requestWakeLock();
+            }
+        });
 
         function toggleGPSMode() {
             playBtnSound();
@@ -800,9 +694,6 @@
 
                 requestWakeLock();
                 saveTripState();
-
-                // ⭐ [핵심] 주행 시작과 동시에 백그라운드 자동 PiP(미니창) 엔진 준비
-                prepareAutoPipEngine();
 
                 lastGPSUpdateTime = Date.now();
                 isTunnelMode = false;
@@ -846,7 +737,6 @@
                     }
 
                     saveTripState();
-                    drawPipCanvas();
                 }, 1000);
 
                 if (useRealGPS) startGPSTracking();
@@ -867,7 +757,6 @@
                 document.getElementById('dynamicBadge').innerText = "🛑 정지";
                 saveTripState();
                 renderUI();
-                drawPipCanvas();
             }
         }
 
@@ -910,7 +799,6 @@
                 if (horseX > 320) horseX = -40;
                 document.getElementById('horseGraphic').style.left = horseX + 'px';
             }
-            drawPipCanvas();
         }
 
         function runSimulation() {
@@ -1110,122 +998,7 @@
             });
         }
 
-        /* ========================================================
-           ⭐ 스마트 자동 미니창(Auto PiP) 엔진
-           ======================================================== */
-        const pipCanvas = document.getElementById('pipCanvas');
-        const pipCtx = pipCanvas.getContext('2d');
-        const pipVideo = document.getElementById('pipVideo');
-        let pipStream = null;
-
-        function drawPipCanvas() {
-            pipCtx.fillStyle = '#040805';
-            pipCtx.fillRect(0, 0, 480, 260);
-
-            pipCtx.strokeStyle = '#112415';
-            pipCtx.lineWidth = 6;
-            pipCtx.strokeRect(3, 3, 474, 254);
-
-            pipCtx.fillStyle = '#727a85';
-            pipCtx.font = 'bold 18px Chakra Petch, sans-serif';
-            pipCtx.textAlign = 'left';
-            pipCtx.fillText('N-METER CARPOOL', 18, 32);
-
-            pipCtx.textAlign = 'right';
-            pipCtx.fillStyle = isDriving ? '#22ff77' : '#ffaa00';
-            pipCtx.fillText(isDriving ? '● 주행중' : '● 대기중', 462, 32);
-
-            const total = meterFare + tollCost;
-            pipCtx.fillStyle = '#22aa55';
-            pipCtx.font = '16px Chakra Petch, sans-serif';
-            pipCtx.textAlign = 'left';
-            pipCtx.fillText('총 요금', 18, 75);
-
-            pipCtx.fillStyle = '#22ff77';
-            pipCtx.font = 'bold 54px Chakra Petch, monospace';
-            pipCtx.textAlign = 'right';
-            pipCtx.fillText(Math.floor(total).toLocaleString() + '원', 462, 95);
-
-            pipCtx.strokeStyle = '#112818';
-            pipCtx.lineWidth = 1;
-            pipCtx.setLineDash([4, 4]);
-            pipCtx.beginPath();
-            pipCtx.moveTo(18, 120);
-            pipCtx.lineTo(462, 120);
-            pipCtx.stroke();
-            pipCtx.setLineDash([]);
-
-            let perPerson = total > 0 ? Math.ceil((total / paxCount) / 10) * 10 : 0;
-            pipCtx.fillStyle = '#aa8822';
-            pipCtx.font = '16px Chakra Petch, sans-serif';
-            pipCtx.textAlign = 'left';
-            pipCtx.fillText(`1인당 (${paxCount}명)`, 18, 155);
-
-            pipCtx.fillStyle = '#ffaa00';
-            pipCtx.font = 'bold 38px Chakra Petch, monospace';
-            pipCtx.textAlign = 'right';
-            pipCtx.fillText(perPerson.toLocaleString() + '원', 462, 165);
-
-            pipCtx.fillStyle = '#66bb88';
-            pipCtx.font = 'bold 19px Chakra Petch, monospace';
-            pipCtx.textAlign = 'left';
-            pipCtx.fillText(`거리: ${distanceKm.toFixed(1)}km`, 18, 225);
-            pipCtx.fillText(`속도: ${Math.round(currentSpeed)}km/h`, 180, 225);
-            pipCtx.textAlign = 'right';
-            pipCtx.fillText(document.getElementById('timerText').innerText, 462, 225);
-        }
-
-        // 주행 버튼 클릭 시 자동 PiP를 위해 비디오 스트림을 사전 가동
-        async function prepareAutoPipEngine() {
-            try {
-                drawPipCanvas();
-                if (!pipStream) {
-                    pipStream = pipCanvas.captureStream(10);
-                    pipVideo.srcObject = pipStream;
-                }
-                pipVideo.autoPictureInPicture = true; // ⭐ 브라우저에게 '홈으로 나갈 때 자동 전환' 요청
-                await pipVideo.play();
-            } catch (e) {}
-        }
-
-        async function togglePip(userTriggered = false) {
-            if (userTriggered) playBtnSound();
-            try {
-                if (document.pictureInPictureElement) {
-                    if (userTriggered) await document.exitPictureInPicture();
-                    return;
-                }
-                if (!document.pictureInPictureEnabled) {
-                    if (userTriggered) {
-                        alert('갤럭시 화면 하단 [|||] 버튼 -> N-METER 상단 아이콘 터치 -> [팝업 화면으로 열기]를 눌러보세요!');
-                    }
-                    return;
-                }
-
-                await prepareAutoPipEngine();
-                await pipVideo.requestPictureInPicture();
-            } catch (err) {
-                if (userTriggered) {
-                    alert('내비와 동시에 쓰시려면,\n갤럭시 화면 하단 [|||] 버튼 -> N-METER 상단 아이콘 터치 -> [팝업 화면으로 열기]를 추천합니다!');
-                }
-            }
-        }
-
-        // ⭐ 사용자가 지도 앱을 켜거나 홈으로 나갈 때 자동 미니창 진입 시도
-        document.addEventListener('visibilitychange', async () => {
-            if (document.visibilityState === 'hidden' && isDriving) {
-                // 사용자가 화면을 벗어날 때 자동 PiP 트리거
-                try {
-                    if (!document.pictureInPictureElement && pipVideo.readyState >= 2) {
-                        await pipVideo.requestPictureInPicture();
-                    }
-                } catch(e) {}
-            } else if (document.visibilityState === 'visible' && isDriving) {
-                await requestWakeLock();
-            }
-        });
-
-        // 앱 시작 시 이전 데이터 복원
+        // 앱 켤 때 이전 주행 데이터 복원
         window.addEventListener('DOMContentLoaded', () => {
             restoreTripState();
         });
