@@ -13,7 +13,7 @@
 
     <meta property="og:type" content="website">
     <meta property="og:title" content="N-METER | 여행 N빵 택시미터기 🚕">
-    <meta property="og:description" content="터널 추측항법 + 화면꺼짐 방지까지 완벽 탑재! 진짜 택시 감성 N빵 미터기">
+    <meta property="og:description" content="갤럭시·아이폰 완벽 호환! 실시간 카풀 택시 요금 미터기">
     <meta property="og:image" content="https://images.unsplash.com/photo-1549924231-f129b911e442?auto=format&fit=crop&w=800&q=80">
 
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -112,6 +112,11 @@
         }
         .timer-display b { color: var(--led-green); }
 
+        .mode-toggle-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
         .mode-toggle {
             background: #1e1f22;
             border: 1px solid #444;
@@ -125,6 +130,11 @@
             border-color: var(--led-green);
             color: var(--led-green);
             background: #00220d;
+        }
+        .mode-toggle.help-btn {
+            border-color: #38bdf8;
+            color: #38bdf8;
+            background: #0b1e2e;
         }
 
         /* 2. 미터기 본체 */
@@ -375,7 +385,7 @@
             font-size: 10px;
         }
 
-        /* 영수증 모달 */
+        /* 팁 모달 */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -392,7 +402,7 @@
             width: 100%;
             max-width: 320px;
             padding: 18px;
-            border-radius: 4px;
+            border-radius: 6px;
             border-top: 6px dashed #333;
             border-bottom: 6px dashed #333;
         }
@@ -415,6 +425,24 @@
         .modal-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
         .btn-modal-reset { background: #222; color: #fff; border: none; padding: 9px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
         .btn-close { background: #e5e5e5; color: #333; border: none; padding: 9px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+
+        /* 가이드 팝업 카드 */
+        .guide-card {
+            background: #181a1f;
+            border: 2px solid #38bdf8;
+            color: #e2e8f0;
+            width: 100%;
+            max-width: 330px;
+            padding: 18px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .guide-card h3 { color: #38bdf8; font-size: 16px; text-align: center; }
+        .guide-step { font-size: 12px; line-height: 1.6; color: #cbd5e1; }
+        .guide-step b { color: #ffcc00; }
+        .btn-guide-close { background: #38bdf8; color: #000; border: none; padding: 10px; border-radius: 6px; font-weight: 700; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -425,7 +453,10 @@
             <div class="taxi-roof-lamp lamp-vacant" id="taxiRoofLamp">TAXI</div>
             <div class="timer-bar">
                 <span class="timer-display">경과시간 <b id="timerText">00:00:00</b></span>
-                <button class="mode-toggle gps-active" id="btnMode" onclick="toggleGPSMode()">🛰️ GPS: ON</button>
+                <div class="mode-toggle-group">
+                    <button class="mode-toggle help-btn" onclick="openNaviGuide()">🗺️ 내비 연동 팁</button>
+                    <button class="mode-toggle gps-active" id="btnMode" onclick="toggleGPSMode()">🛰️ GPS: ON</button>
+                </div>
             </div>
         </div>
 
@@ -450,558 +481,4 @@
                     <div class="main-fare digital-num" id="txtTotal">0</div>
                 </div>
 
-                <div class="display-row" style="border-top: 1px dashed #112818; padding-top:4px;">
-                    <span class="display-label" style="color:#aa8822;">1인당 (<span id="txtPaxCount">1</span>명)</span>
-                    <div class="split-fare digital-num" id="txtPerPerson">0</div>
-                </div>
-
-                <div class="horse-track">
-                    <div class="horse-runner" id="horseGraphic">🏇💨</div>
-                </div>
-
-                <div class="meter-footer-info">
-                    <span>거리 <b id="txtDist" style="color:#fff;">0.0</b> km</span>
-                    <span>속도 <b id="txtSpeed" style="color:#fff;">0</b> km/h</span>
-                </div>
-            </div>
-
-            <div class="control-panel-top">
-                <button class="btn-taxi btn-run" id="btnRun" onclick="handleRun()">주 행</button>
-                <button class="btn-taxi btn-stop" onclick="handleStop()">지 불</button>
-            </div>
-
-            <div class="control-panel-sub">
-                <button class="btn-taxi btn-sub btn-surcharge" id="btnSurcharge" onclick="handleSurcharge()">할 증</button>
-                <button class="btn-taxi btn-sub btn-pax" id="btnPax" onclick="handlePax()">인원 (1명)</button>
-                <button class="btn-taxi btn-sub btn-reset" onclick="handleReset(false)">빈차 (초기화)</button>
-            </div>
-        </div>
-
-        <!-- 3. 하단 서브 모듈 -->
-        <div class="sub-console">
-            <div class="console-header">
-                <span>🛣️ 통행료</span>
-                <span style="color:var(--taxi-yellow); font-family:'Chakra Petch';" id="txtTollCost">0원</span>
-            </div>
-
-            <div class="toll-btn-grid">
-                <button class="btn-toll" onclick="addToll(1000)">+1,000</button>
-                <button class="btn-toll" onclick="addToll(3000)">+3,000</button>
-                <button class="btn-toll" onclick="addToll(5000)">+5,000</button>
-                <button class="btn-toll btn-toll-reset" onclick="resetToll()">리셋</button>
-            </div>
-
-            <div class="account-sec">
-                <span>계좌:</span>
-                <input type="text" class="account-input" id="cfgBankAccount" placeholder="카카오뱅크 3333-xx-xxxx (홍길동)" oninput="saveAccount()">
-            </div>
-
-            <div class="config-sec">
-                <label>기본요금 <input type="number" id="cfgBaseFare" value="4800">원</label>
-                <label>기본거리 <input type="number" id="cfgBaseDist" value="1.6" step="0.1">km</label>
-            </div>
-        </div>
-    </div>
-
-    <!-- 영수증 모달 -->
-    <div class="modal-overlay" id="receiptModal">
-        <div class="receipt-card">
-            <div class="receipt-title">🧾 여행 정산 영수증</div>
-            <div class="receipt-line"><span>운행 일시</span><span id="recDate">-</span></div>
-            <div class="receipt-line"><span>운행 시간</span><span id="recTripTime">00:00:00</span></div>
-            <div class="receipt-line"><span>총 주행거리</span><span id="recDist">0.0 km</span></div>
-            <div class="receipt-line"><span>택시 미터 요금</span><span id="recMeterFare">0원</span></div>
-            <div class="receipt-line"><span>고속도로 통행료</span><span id="recTollFare">0원</span></div>
-            <div class="receipt-divider"></div>
-            <div class="receipt-line"><span>총 합계 금액</span><span id="recTotalFare" style="font-weight:700;">0원</span></div>
-            <div class="receipt-line"><span>탑승 인원</span><span id="recPax">0명</span></div>
-            <div class="receipt-divider"></div>
-            <div class="receipt-line receipt-total"><span>1인당 보낼 금액</span><span id="recPerPerson">0원</span></div>
-            
-            <button class="btn-share" onclick="copyReceiptText()">📋 카톡 정산문구 복사하기</button>
-            <div class="modal-btn-row">
-                <button class="btn-modal-reset" onclick="handleReset(true)">🔄 새 운행</button>
-                <button class="btn-close" onclick="closeModal()">닫기</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        /* === 사운드 시스템 === */
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        function beep(freq, duration, type='sine') {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            try {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + duration);
-            } catch(e){}
-        }
-
-        const playBtnSound = () => beep(750, 0.06, 'square');
-        const playMeterTick = () => beep(1400, 0.04, 'sine');
-        const playCoinSound = () => { beep(987, 0.08); setTimeout(() => beep(1318, 0.15), 80); };
-        const playFinishSound = () => {
-            beep(523, 0.08); setTimeout(() => beep(659, 0.08), 90); setTimeout(() => beep(783, 0.15), 180);
-        };
-        const playResetSound = () => {
-            beep(600, 0.07, 'triangle'); setTimeout(() => beep(400, 0.12, 'triangle'), 80);
-        };
-
-        /* === 상태 변수 === */
-        let isDriving = false;
-        let isSurcharge = false;
-        let useRealGPS = true;
-        let paxCount = 1;
-        
-        let meterFare = 0;
-        let tollCost = 0;
-        let distanceKm = 0;
-        let currentSpeed = 0;
-
-        let waitingSeconds = 0;
-        let distanceAfterBase = 0;
-
-        let lastKnownSpeed = 0;
-        let lastGPSUpdateTime = 0;
-        let isTunnelMode = false;
-
-        let tripSeconds = 0;
-        let timerInterval = null;
-        let simTimer = null;
-        let horseX = -40;
-        let prevLat = null, prevLon = null;
-        let watchId = null;
-        let wakeLock = null;
-
-        /* 실시간 자동 저장 (아이폰 백그라운드 리셋 원천 방지) */
-        const STORAGE_KEY = 'nmeter_active_save_ios';
-        function saveTripState() {
-            if (!isDriving && meterFare === 0) {
-                localStorage.removeItem(STORAGE_KEY);
-                return;
-            }
-            const data = {
-                isDriving, isSurcharge, paxCount, meterFare, tollCost,
-                distanceKm, tripSeconds, waitingSeconds, distanceAfterBase
-            };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        }
-
-        function restoreTripState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return;
-                const d = JSON.parse(raw);
-                if (!d || d.meterFare === 0) return;
-
-                isSurcharge = !!d.isSurcharge;
-                paxCount = d.paxCount || 1;
-                meterFare = d.meterFare || 0;
-                tollCost = d.tollCost || 0;
-                distanceKm = d.distanceKm || 0;
-                tripSeconds = d.tripSeconds || 0;
-                waitingSeconds = d.waitingSeconds || 0;
-                distanceAfterBase = d.distanceAfterBase || 0;
-
-                if (isSurcharge) {
-                    document.getElementById('btnSurcharge').classList.add('active');
-                    document.getElementById('lampSurcharge').className = "lamp active-amber";
-                }
-                document.getElementById('txtPaxCount').innerText = paxCount;
-                document.getElementById('btnPax').innerText = `인원 (${paxCount}명)`;
-                updateTimerText();
-                renderUI();
-
-                if (d.isDriving) {
-                    handleRun();
-                }
-            } catch(e){}
-        }
-
-        try {
-            const savedAcc = localStorage.getItem('nmeter_bank_account');
-            if (savedAcc) document.getElementById('cfgBankAccount').value = savedAcc;
-        } catch(e){}
-
-        function saveAccount() {
-            try {
-                localStorage.setItem('nmeter_bank_account', document.getElementById('cfgBankAccount').value);
-            } catch(e){}
-        }
-
-        setInterval(() => {
-            const now = new Date();
-            document.getElementById('clockDisplay').innerText = 
-                String(now.getHours()).padStart(2,'0') + ":" + String(now.getMinutes()).padStart(2,'0');
-        }, 1000);
-
-        /* 화면 꺼짐 방지 */
-        async function requestWakeLock() {
-            try {
-                if ('wakeLock' in navigator) {
-                    wakeLock = await navigator.wakeLock.request('screen');
-                }
-            } catch (err) {}
-        }
-        function releaseWakeLock() {
-            if (wakeLock !== null) {
-                wakeLock.release().then(() => wakeLock = null);
-            }
-        }
-        document.addEventListener('visibilitychange', async () => {
-            if (isDriving && document.visibilityState === 'visible') {
-                await requestWakeLock();
-            }
-        });
-
-        function toggleGPSMode() {
-            playBtnSound();
-            if (isDriving) { alert("주행 중에는 모드를 변경할 수 없습니다."); return; }
-            useRealGPS = !useRealGPS;
-            const btn = document.getElementById('btnMode');
-            btn.className = useRealGPS ? "mode-toggle gps-active" : "mode-toggle";
-            btn.innerText = useRealGPS ? "🛰️ GPS: ON" : "🛰️ GPS: OFF";
-        }
-
-        function handleRun() {
-            playBtnSound();
-            isDriving = !isDriving;
-
-            const btn = document.getElementById('btnRun');
-            const lamp = document.getElementById('lampStatus');
-            const roofLamp = document.getElementById('taxiRoofLamp');
-
-            if (isDriving) {
-                btn.innerText = "일시정지";
-                btn.classList.add('driving');
-                lamp.innerText = "주 행";
-                lamp.className = "lamp active-green";
-                roofLamp.className = "taxi-roof-lamp lamp-driving";
-
-                const baseFare = parseInt(document.getElementById('cfgBaseFare').value) || 4800;
-                if (meterFare === 0) {
-                    meterFare = baseFare;
-                    renderUI();
-                }
-
-                requestWakeLock();
-                saveTripState();
-
-                lastGPSUpdateTime = Date.now();
-                isTunnelMode = false;
-
-                timerInterval = setInterval(() => {
-                    tripSeconds++;
-                    updateTimerText();
-
-                    const now = Date.now();
-
-                    if (useRealGPS && (now - lastGPSUpdateTime > 3500) && lastKnownSpeed >= 20) {
-                        isTunnelMode = true;
-                        currentSpeed = lastKnownSpeed;
-                        
-                        const badge = document.getElementById('dynamicBadge');
-                        badge.className = "dynamic-badge tunnel";
-                        badge.innerText = `🚇 터널 추정 주행 (${Math.round(currentSpeed)}km/h)`;
-
-                        let tunnelDeltaKm = (currentSpeed / 3600);
-                        calculateTaxiFare(tunnelDeltaKm);
-                    } else if (!isTunnelMode) {
-                        if (currentSpeed <= 15) {
-                            waitingSeconds++;
-                            const badge = document.getElementById('dynamicBadge');
-                            badge.className = "dynamic-badge waiting";
-                            badge.innerText = `🛑 신호대기: ${waitingSeconds}s / 30s`;
-
-                            if (waitingSeconds >= 30) {
-                                let add = isSurcharge ? 120 : 100;
-                                meterFare += add;
-                                waitingSeconds = 0;
-                                playMeterTick();
-                                renderUI();
-                            }
-                        } else {
-                            waitingSeconds = 0;
-                            const badge = document.getElementById('dynamicBadge');
-                            badge.className = "dynamic-badge";
-                            badge.innerText = `🟢 정상 주행`;
-                        }
-                    }
-
-                    saveTripState();
-                }, 1000);
-
-                if (useRealGPS) startGPSTracking();
-                else simTimer = setInterval(runSimulation, 500);
-            } else {
-                btn.innerText = "주 행";
-                btn.classList.remove('driving');
-                lamp.innerText = "정 지";
-                lamp.className = "lamp active-amber";
-
-                clearInterval(timerInterval);
-                clearInterval(simTimer);
-                if (watchId) navigator.geolocation.clearWatch(watchId);
-                releaseWakeLock();
-                currentSpeed = 0;
-                isTunnelMode = false;
-                document.getElementById('dynamicBadge').className = "dynamic-badge";
-                document.getElementById('dynamicBadge').innerText = "🛑 정지";
-                saveTripState();
-                renderUI();
-            }
-        }
-
-        function updateTimerText() {
-            const h = String(Math.floor(tripSeconds / 3600)).padStart(2, '0');
-            const m = String(Math.floor((tripSeconds % 3600) / 60)).padStart(2, '0');
-            const s = String(tripSeconds % 60).padStart(2, '0');
-            document.getElementById('timerText').innerText = `${h}:${m}:${s}`;
-        }
-
-        function calculateTaxiFare(deltaDistKm) {
-            if (currentSpeed < 4) return;
-
-            distanceKm += deltaDistKm;
-            const baseDistKm = parseFloat(document.getElementById('cfgBaseDist').value) || 1.6;
-
-            if (distanceKm > baseDistKm && currentSpeed > 15) {
-                distanceAfterBase += (deltaDistKm * 1000);
-                while (distanceAfterBase >= 131) {
-                    let unitFee = isSurcharge ? 120 : 100;
-                    meterFare += unitFee;
-                    distanceAfterBase -= 131;
-                    playMeterTick();
-                }
-            }
-            renderUI();
-        }
-
-        function renderUI() {
-            const total = meterFare + tollCost;
-            document.getElementById('txtTotal').innerText = Math.floor(total).toLocaleString();
-            let perPerson = total > 0 ? Math.ceil((total / paxCount) / 10) * 10 : 0;
-            document.getElementById('txtPerPerson').innerText = perPerson.toLocaleString();
-            document.getElementById('txtDist').innerText = distanceKm.toFixed(1);
-            document.getElementById('txtSpeed').innerText = Math.round(currentSpeed);
-            document.getElementById('txtTollCost').innerText = tollCost.toLocaleString() + "원";
-
-            if (isDriving && currentSpeed > 0) {
-                horseX += (currentSpeed / 8);
-                if (horseX > 320) horseX = -40;
-                document.getElementById('horseGraphic').style.left = horseX + 'px';
-            }
-        }
-
-        function runSimulation() {
-            if (Math.random() > 0.3) {
-                currentSpeed = Math.floor(Math.random() * 20) + 55;
-                let deltaDist = (currentSpeed / 3600) * 0.5;
-                calculateTaxiFare(deltaDist);
-            } else {
-                currentSpeed = 0;
-            }
-        }
-
-        function addToll(amount) {
-            playCoinSound();
-            tollCost += amount;
-            saveTripState();
-            renderUI();
-        }
-        function resetToll() {
-            playBtnSound();
-            tollCost = 0;
-            saveTripState();
-            renderUI();
-        }
-
-        function startGPSTracking() {
-            if (!navigator.geolocation) {
-                alert("GPS 미지원 브라우저입니다.");
-                handleRun();
-                return;
-            }
-            prevLat = null; prevLon = null;
-            watchId = navigator.geolocation.watchPosition(
-                (pos) => {
-                    const { latitude, longitude, speed, accuracy } = pos.coords;
-                    if (accuracy && accuracy > 30) return;
-
-                    lastGPSUpdateTime = Date.now();
-                    const newSpeed = (speed !== null && speed >= 0) ? (speed * 3.6) : 0;
-
-                    if (isTunnelMode) {
-                        isTunnelMode = false;
-                        prevLat = latitude;
-                        prevLon = longitude;
-                        currentSpeed = newSpeed;
-                        document.getElementById('dynamicBadge').className = "dynamic-badge";
-                        document.getElementById('dynamicBadge').innerText = "🟢 GPS 복귀";
-                        return;
-                    }
-
-                    currentSpeed = newSpeed;
-                    if (currentSpeed >= 15) lastKnownSpeed = currentSpeed;
-
-                    if (prevLat !== null && prevLon !== null) {
-                        const d = getDistanceFromLatLon(prevLat, prevLon, latitude, longitude);
-                        if (d > 0.005 && currentSpeed >= 4) {
-                            calculateTaxiFare(d);
-                        }
-                    }
-                    prevLat = latitude;
-                    prevLon = longitude;
-                },
-                (err) => console.warn(err),
-                { enableHighAccuracy: true, maximumAge: 1000 }
-            );
-        }
-
-        function getDistanceFromLatLon(lat1, lon1, lat2, lon2) {
-            const R = 6371;
-            const dLat = (lat2 - lat1) * (Math.PI / 180);
-            const dLon = (lon2 - lon1) * (Math.PI / 180);
-            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                      Math.cos(lat1 * (Math.PI/180)) * Math.cos(lat2 * (Math.PI/180)) * Math.sin(dLon/2) * Math.sin(dLon/2);
-            return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
-        }
-
-        function handleSurcharge() {
-            playBtnSound();
-            isSurcharge = !isSurcharge;
-            document.getElementById('btnSurcharge').classList.toggle('active', isSurcharge);
-            document.getElementById('lampSurcharge').className = isSurcharge ? "lamp active-amber" : "lamp";
-            saveTripState();
-        }
-
-        function handlePax() {
-            playBtnSound();
-            paxCount = paxCount >= 6 ? 1 : paxCount + 1;
-            document.getElementById('txtPaxCount').innerText = paxCount;
-            document.getElementById('btnPax').innerText = `인원 (${paxCount}명)`;
-            saveTripState();
-            renderUI();
-        }
-
-        function handleStop() {
-            const total = meterFare + tollCost;
-            if (total === 0) return;
-            playFinishSound();
-
-            if (isDriving) handleRun();
-            document.getElementById('lampStatus').innerText = "지 불";
-            document.getElementById('lampStatus').className = "lamp active-red";
-
-            const now = new Date();
-            document.getElementById('recDate').innerText = `${now.getMonth()+1}월 ${now.getDate()}일 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
-            document.getElementById('recTripTime').innerText = document.getElementById('timerText').innerText;
-            document.getElementById('recDist').innerText = `${distanceKm.toFixed(1)} km`;
-            document.getElementById('recMeterFare').innerText = `${Math.floor(meterFare).toLocaleString()} 원`;
-            document.getElementById('recTollFare').innerText = `${tollCost.toLocaleString()} 원`;
-            document.getElementById('recTotalFare').innerText = `${Math.floor(total).toLocaleString()} 원`;
-            document.getElementById('recPax').innerText = `${paxCount} 명`;
-
-            let perPerson = Math.ceil((total / paxCount) / 10) * 10;
-            document.getElementById('recPerPerson').innerText = `${perPerson.toLocaleString()} 원`;
-
-            document.getElementById('receiptModal').style.display = 'flex';
-        }
-
-        function handleReset(fromModal) {
-            const total = meterFare + tollCost;
-            if (!fromModal && total > 0) {
-                if (!confirm("현재 기록된 요금을 0원으로 초기화할까요?")) return;
-            }
-            playResetSound();
-
-            if (isDriving) {
-                isDriving = false;
-                clearInterval(simTimer);
-                clearInterval(timerInterval);
-                if (watchId) navigator.geolocation.clearWatch(watchId);
-                releaseWakeLock();
-            }
-
-            meterFare = 0;
-            tollCost = 0;
-            distanceKm = 0;
-            currentSpeed = 0;
-            waitingSeconds = 0;
-            distanceAfterBase = 0;
-            tripSeconds = 0;
-            isSurcharge = false;
-            paxCount = 1;
-            horseX = -40;
-            isTunnelMode = false;
-
-            updateTimerText();
-
-            const btnRun = document.getElementById('btnRun');
-            btnRun.innerText = "주 행";
-            btnRun.classList.remove('driving');
-
-            document.getElementById('btnSurcharge').classList.remove('active');
-            document.getElementById('lampSurcharge').className = "lamp";
-
-            document.getElementById('txtPaxCount').innerText = paxCount;
-            document.getElementById('btnPax').innerText = `인원 (${paxCount}명)`;
-
-            const lampStatus = document.getElementById('lampStatus');
-            lampStatus.innerText = "빈 차";
-            lampStatus.className = "lamp active-green";
-
-            document.getElementById('taxiRoofLamp').className = "taxi-roof-lamp lamp-vacant";
-            document.getElementById('dynamicBadge').className = "dynamic-badge";
-            document.getElementById('dynamicBadge').innerText = "🛑 대기 중";
-
-            document.getElementById('horseGraphic').style.left = '-40px';
-            document.getElementById('receiptModal').style.display = 'none';
-
-            saveTripState();
-            renderUI();
-        }
-
-        function closeModal() {
-            playBtnSound();
-            document.getElementById('receiptModal').style.display = 'none';
-        }
-
-        function copyReceiptText() {
-            const total = meterFare + tollCost;
-            let perPerson = Math.ceil((total / paxCount) / 10) * 10;
-            const bankAcc = document.getElementById('cfgBankAccount').value.trim();
-            const bankText = bankAcc ? `\n💸 입금 계좌: ${bankAcc}` : '';
-
-            const text = `🚕 [N-METER 택시 정산]\n` +
-                         `━━━━━━━━━━━━━━━\n` +
-                         `⏱️ 운행 시간: ${document.getElementById('timerText').innerText}\n` +
-                         `📍 이동 거리: ${distanceKm.toFixed(1)} km\n` +
-                         `📟 미터기 요금: ${Math.floor(meterFare).toLocaleString()}원\n` +
-                         `🛣️ 통행료(톨비): ${tollCost.toLocaleString()}원\n` +
-                         `💰 총 합계: ${Math.floor(total).toLocaleString()}원\n` +
-                         `👥 탑승 인원: ${paxCount}명\n` +
-                         `━━━━━━━━━━━━━━━\n` +
-                         `👉 1인당 보낼 금액: ${perPerson.toLocaleString()}원${bankText}\n\n` +
-                         `운전하느라 고생한 기사님께 입금 부탁드립니다! 🚕💨`;
-
-            navigator.clipboard.writeText(text).then(() => {
-                alert("카카오톡 정산 문구가 복사되었습니다! 단톡방에 붙여넣으세요.");
-            });
-        }
-
-        // 앱 켤 때 이전 주행 데이터 복원
-        window.addEventListener('DOMContentLoaded', () => {
-            restoreTripState();
-        });
-    </script>
-</body>
-</html>
+                <div class="display-row" style="border-top: 1px dashed #112818; 
