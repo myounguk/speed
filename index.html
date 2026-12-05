@@ -1,991 +1,1287 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>N-METER (택시 N빵 미터기)</title>
-    
-    <link rel="manifest" href="manifest.json">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#08090a">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>N-METER | 택시 N빵 미터기</title>
 
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="N-METER | 여행 N빵 택시미터기 🚕">
-    <meta property="og:description" content="기본요금 + 신호대기 요금까지 정밀 보정! 진짜 택시 감성 N빵 미터기">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1549924231-f129b911e442?auto=format&fit=crop&w=800&q=80">
+  <!-- PWA & Web App Settings -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#08090a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3448/3448339.png">
 
-    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --led-green: #22ff77;
-            --led-red: #ff3b47;
-            --led-amber: #ffaa00;
-            --taxi-yellow: #ffcc00;
-        }
+  <!-- Open Graph -->
+  <meta property="og:title" content="N-METER | 여행 카풀 N빵 택시미터기">
+  <meta property="og:description" content="실제 서울 택시 요금 체계 기반! 친구들과 여행 갈 때 실시간 N빵 정산 미터기">
+  <meta property="og:image" content="https://cdn-icons-png.flaticon.com/512/3448/3448339.png">
 
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        
-        html, body {
-            height: 100dvh;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            background-color: #08090a;
-            color: #fff;
-            font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
-            user-select: none;
-        }
+  <!-- Google Digital Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Noto+Sans+KR:wght@400;600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 
-        body {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            padding: env(safe-area-inset-top, 10px) 12px env(safe-area-inset-bottom, 12px) 12px;
-        }
+  <style>
+    :root {
+      --bg-dark: #08090a;
+      --panel-bg: #111317;
+      --panel-border: #1e222a;
+      --led-cyan: #00f3ff;
+      --led-cyan-dim: rgba(0, 243, 255, 0.12);
+      --led-gold: #ffb700;
+      --led-gold-dim: rgba(255, 183, 0, 0.12);
+      --led-red: #ff2a55;
+      --led-red-dim: rgba(255, 42, 85, 0.15);
+      --led-green: #00ff88;
+      --text-muted: #525a68;
+    }
 
-        .container {
-            width: 100%;
-            max-width: 440px;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: clamp(6px, 1.2vh, 12px);
-        }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-        /* 1. 상단 갓등 & 타이머 */
-        .roof-lamp-wrap {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 100%;
-            flex-shrink: 0;
-        }
-        .taxi-roof-lamp {
-            background: #2a2a2e;
-            border: 2px solid #444;
-            border-bottom: none;
-            width: 140px;
-            padding: 3px 0;
-            border-radius: 18px 18px 5px 5px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: 'Chakra Petch', sans-serif;
-            font-weight: 700;
-            font-size: 14px;
-            letter-spacing: 2px;
-            color: #555;
-            transition: all 0.3s ease;
-        }
-        .taxi-roof-lamp.lamp-vacant {
-            background: #5c050e;
-            border-color: #ff3b47;
-            color: #fff;
-            box-shadow: 0 0 15px rgba(255, 59, 71, 0.7);
-            text-shadow: 0 0 8px #ff3b47;
-        }
-        .taxi-roof-lamp.lamp-driving {
-            background: #473a00;
-            border-color: var(--taxi-yellow);
-            color: #fff;
-            box-shadow: 0 0 15px rgba(255, 204, 0, 0.6);
-            text-shadow: 0 0 6px var(--taxi-yellow);
-        }
+    html, body {
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-dark);
+      color: #e2e8f0;
+      font-family: 'Chakra Petch', 'Noto Sans KR', sans-serif;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
 
-        .timer-bar {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 11px;
-            color: #888;
-            padding: 2px 4px;
-        }
-        .timer-display {
-            font-family: 'Chakra Petch', monospace;
-            font-size: 13px;
-            color: #bbb;
-        }
-        .timer-display b { color: var(--led-green); }
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      gap: 7px;
+    }
 
-        .mode-toggle {
-            background: #1e1f22;
-            border: 1px solid #444;
-            color: #888;
-            padding: 3px 8px;
-            border-radius: 10px;
-            cursor: pointer;
-            font-size: 10px;
-        }
-        .mode-toggle.gps-active {
-            border-color: var(--led-green);
-            color: var(--led-green);
-            background: #00220d;
-        }
+    /* PWA Install Banner */
+    #pwa-install-banner {
+      display: none;
+      background: linear-gradient(90deg, #1e293b, #0f172a);
+      border: 1px solid var(--led-cyan);
+      border-radius: 8px;
+      padding: 6px 12px;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 0 10px var(--led-cyan-dim);
+    }
+    #pwa-install-banner span {
+      font-size: 11px;
+      color: var(--led-cyan);
+      font-weight: 600;
+    }
+    #pwa-install-banner button {
+      background: var(--led-cyan);
+      color: #000;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+    }
 
-        /* 2. 미터기 본체 */
-        .meter-case {
-            background: #181a1d;
-            border: 3px solid #303338;
-            border-bottom: 6px solid #0f1012;
-            border-radius: 16px;
-            padding: clamp(10px, 1.8vh, 16px);
-            width: 100%;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.8);
-        }
+    /* Top Status Bar */
+    .top-status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+    }
 
-        .brand-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 11px;
-            letter-spacing: 1.5px;
-            color: #727a85;
-            font-weight: 600;
-            margin-bottom: 4px;
-        }
+    .cap-lamp {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      transition: all 0.3s;
+    }
+    .cap-lamp.active-empty {
+      color: var(--led-red);
+      text-shadow: 0 0 8px var(--led-red);
+    }
+    .cap-lamp.active-driving {
+      color: var(--led-cyan);
+      text-shadow: 0 0 8px var(--led-cyan);
+    }
+    .cap-lamp.active-pay {
+      color: var(--led-gold);
+      text-shadow: 0 0 8px var(--led-gold);
+    }
 
-        .screen {
-            background-color: #040805;
-            border: 2px solid #112415;
-            border-radius: 8px;
-            padding: clamp(8px, 1.5vh, 14px);
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-around;
-        }
+    .top-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
 
-        .status-lamps {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .lamp-group { display: flex; gap: 5px; }
-        .lamp {
-            font-size: 10px;
-            padding: 2px 6px;
-            border-radius: 3px;
-            background: #0d140e;
-            color: #27382b;
-            font-weight: 600;
-        }
-        .lamp.active-green { background: #082b12; color: var(--led-green); }
-        .lamp.active-red { background: #2f080c; color: var(--led-red); }
-        .lamp.active-amber { background: #2f2105; color: var(--led-amber); }
+    .pip-btn {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #38bdf8;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
 
-        .waiting-badge {
-            font-size: 10px;
-            color: #555;
-            font-family: 'Chakra Petch', monospace;
-        }
-        .waiting-badge.active {
-            color: var(--led-red);
-            font-weight: bold;
-            animation: blink 1s infinite;
-        }
-        @keyframes blink { 50% { opacity: 0.3; } }
+    .gps-indicator {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+    .gps-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+    .gps-dot.active {
+      background: var(--led-green);
+      box-shadow: 0 0 8px var(--led-green);
+      animation: pulse 1.5s infinite;
+    }
+    .gps-dot.tunnel {
+      background: var(--led-gold);
+      box-shadow: 0 0 8px var(--led-gold);
+    }
 
-        .display-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-        }
-        .display-label {
-            font-size: 12px;
-            font-weight: 500;
-        }
-        .digital-num {
-            font-family: 'Chakra Petch', monospace;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-            letter-spacing: 1px;
-        }
-        .main-fare {
-            font-size: clamp(34px, 5.5vh, 44px);
-            color: var(--led-green);
-            line-height: 1;
-        }
-        .split-fare {
-            font-size: clamp(22px, 3.5vh, 28px);
-            color: var(--led-amber);
-            line-height: 1;
-        }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
 
-        .horse-track {
-            height: clamp(24px, 3.5vh, 30px);
-            background: #020503;
-            border: 1px solid #0f2413;
-            border-radius: 4px;
-            position: relative;
-            overflow: hidden;
-            line-height: clamp(24px, 3.5vh, 30px);
-            font-size: 16px;
-            margin: 4px 0;
-        }
-        .horse-runner {
-            position: absolute;
-            left: -40px;
-            transform: scaleX(-1);
-            display: inline-block;
-            transition: left 0.1s linear;
-        }
+    /* Main Meter Box */
+    .meter-display-box {
+      background: linear-gradient(180deg, #0d0f12 0%, #060708 100%);
+      border: 2px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 4px 16px rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
 
-        .meter-footer-info {
-            display: flex;
-            justify-content: space-between;
-            font-size: 12px;
-            color: #66bb88;
-        }
-        .meter-footer-info b {
-            font-family: 'Chakra Petch', monospace;
-            font-size: 14px;
-        }
+    .fare-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .fare-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+    }
+    .status-tags {
+      display: flex;
+      gap: 4px;
+    }
+    .tag {
+      font-size: 10px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      background: #181b22;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .tag.on-night {
+      background: rgba(255, 183, 0, 0.2);
+      color: var(--led-gold);
+      border: 1px solid var(--led-gold);
+    }
+    .tag.on-city {
+      background: rgba(0, 243, 255, 0.2);
+      color: var(--led-cyan);
+      border: 1px solid var(--led-cyan);
+    }
 
-        /* 버튼 */
-        .control-panel-top {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 8px;
-        }
-        .control-panel-sub {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 6px;
-            margin-top: 6px;
-        }
-        .btn-taxi {
-            appearance: none;
-            border: none;
-            outline: none;
-            background: #25282d;
-            border-top: 1px solid #41454c;
-            border-bottom: 4px solid #131416;
-            border-radius: 8px;
-            padding: clamp(10px, 1.8vh, 14px) 0;
-            font-size: clamp(15px, 2.2vh, 17px);
-            font-weight: 600;
-            font-family: inherit;
-            cursor: pointer;
-        }
-        .btn-sub { padding: clamp(8px, 1.4vh, 11px) 0; font-size: 13px; }
-        .btn-taxi:active { border-bottom: 1px solid #131416; transform: translateY(3px); }
-        .btn-run { color: #33ff77; }
-        .btn-run.driving { background: #0e381b; color: #fff; border-color: #1b6332; }
-        .btn-stop { color: #ff4d5a; }
-        .btn-surcharge { color: #ffbb33; }
-        .btn-surcharge.active { background: #3d2b05; color: #ffbb33; }
-        .btn-pax { color: #55ccff; }
-        .btn-reset { color: #aaa; }
+    .fare-main {
+      display: flex;
+      justify-content: flex-end;
+      align-items: baseline;
+      gap: 6px;
+      padding: 2px 0;
+    }
+    .fare-digits {
+      font-family: 'Share Tech Mono', 'Chakra Petch', monospace;
+      font-size: 46px;
+      font-weight: 400;
+      line-height: 1;
+      color: var(--led-gold);
+      text-shadow: 0 0 15px rgba(255, 183, 0, 0.4);
+      letter-spacing: 2px;
+    }
+    .fare-unit {
+      font-size: 18px;
+      color: var(--led-gold);
+      font-weight: 700;
+    }
 
-        /* 3. 하단 서브 모듈 */
-        .sub-console {
-            background: #131517;
-            border: 2px solid #282a2e;
-            border-radius: 12px;
-            padding: clamp(8px, 1.4vh, 12px);
-            width: 100%;
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
+    /* Horse Track */
+    .horse-track {
+      background: #090b0e;
+      border: 1px solid #1a1e26;
+      border-radius: 6px;
+      height: 28px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+    }
+    .horse-progress-line {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, transparent, rgba(0, 243, 255, 0.15));
+      border-right: 1px dashed var(--led-cyan);
+    }
+    .horse-runner {
+      position: absolute;
+      left: 0%;
+      font-size: 16px;
+      transform: scaleX(-1);
+      transition: left 0.1s linear;
+      will-change: left;
+    }
+    .horse-track-text {
+      position: absolute;
+      right: 8px;
+      font-size: 9px;
+      color: #3b4252;
+      font-family: 'Share Tech Mono', monospace;
+    }
 
-        .console-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 11px;
-            color: #8fa0b3;
-            font-weight: 600;
-            border-bottom: 1px dashed #24272c;
-            padding-bottom: 4px;
-        }
+    /* Sub Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+    .metric-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .metric-label {
+      font-size: 9px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .metric-val {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 15px;
+      color: var(--led-cyan);
+      font-weight: 400;
+    }
 
-        .toll-btn-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 5px;
-        }
-        .btn-toll {
-            background: #1f2226;
-            border: 1px solid #363a40;
-            color: #d1d5db;
-            border-radius: 6px;
-            padding: clamp(6px, 1vh, 8px) 0;
-            font-size: 11px;
-            font-family: 'Chakra Petch', sans-serif;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .btn-toll:active { background: #333840; }
-        .btn-toll-reset { color: #ff6666; border-color: #552222; }
+    /* Split Section */
+    .split-section {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .split-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .split-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+    .passenger-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #090a0d;
+      border: 1px solid #1e222a;
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+    .p-btn {
+      background: none;
+      border: none;
+      color: var(--led-cyan);
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 800;
+      padding: 0 4px;
+    }
+    .p-count {
+      font-size: 12px;
+      color: #fff;
+      font-weight: 700;
+      min-width: 28px;
+      text-align: center;
+    }
 
-        .account-sec {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: #0d0e10;
-            border: 1px solid #22252a;
-            border-radius: 6px;
-            padding: 5px 8px;
-        }
-        .account-sec span { font-size: 11px; color: #777; white-space: nowrap; }
-        .account-input {
-            width: 100%;
-            background: transparent;
-            border: none;
-            outline: none;
-            color: #ffcc00;
-            font-size: 11px;
-            font-family: inherit;
-        }
+    .split-result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0, 243, 255, 0.04);
+      border: 1px solid rgba(0, 243, 255, 0.15);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    .split-each-label {
+      font-size: 11px;
+      color: var(--led-cyan);
+      font-weight: 700;
+    }
+    .split-each-amt {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 22px;
+      color: var(--led-cyan);
+      font-weight: 400;
+      text-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+    }
 
-        .config-sec {
-            display: flex;
-            justify-content: space-between;
-            font-size: 10px;
-            color: #777;
-            padding: 0 2px;
-        }
-        .config-sec input {
-            width: 48px;
-            background: #1a1c1e;
-            border: 1px solid #333;
-            color: #aaa;
-            text-align: center;
-            font-family: 'Chakra Petch', monospace;
-            border-radius: 4px;
-            font-size: 10px;
-        }
+    /* Toll & Account Extras */
+    .extras-row {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 6px;
+    }
+    .extra-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .extra-label {
+      font-size: 9px;
+      color: var(--text-muted);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .toll-btns {
+      display: flex;
+      gap: 3px;
+    }
+    .toll-b {
+      flex: 1;
+      background: #181c24;
+      border: 1px solid #28303e;
+      color: #cbd5e1;
+      font-size: 9px;
+      padding: 4px 0;
+      border-radius: 3px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .toll-b:active { background: #334155; }
+    .account-input {
+      background: #090a0d;
+      border: 1px solid #1e222a;
+      border-radius: 4px;
+      color: #e2e8f0;
+      font-size: 10px;
+      padding: 4px 6px;
+      width: 100%;
+      font-family: inherit;
+    }
 
-        /* 📲 자동 앱 설치 배너 */
-        .install-banner {
-            display: none;
-            position: fixed;
-            bottom: 15px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: calc(100% - 24px);
-            max-width: 400px;
-            background: linear-gradient(135deg, #1f2228, #121316);
-            border: 2px solid var(--taxi-yellow);
-            border-radius: 12px;
-            padding: 12px 14px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.8);
-            z-index: 1000;
-            align-items: center;
-            justify-content: space-between;
-            animation: slideUp 0.4s ease-out;
-        }
-        @keyframes slideUp { from { transform: translate(-50%, 40px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+    /* Taxi Control Buttons */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .btn-taxi {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 4px;
+      font-family: 'Chakra Petch', 'Noto Sans KR', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 3px 6px rgba(0,0,0,0.4);
+      transition: all 0.1s;
+    }
+    .btn-taxi:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
+    }
+    .btn-taxi span.sub {
+      font-size: 8.5px;
+      font-weight: 400;
+      opacity: 0.8;
+    }
 
-        .install-info { display: flex; align-items: center; gap: 10px; }
-        .install-info span { font-size: 20px; }
-        .install-text b { font-size: 13px; color: #fff; display: block; }
-        .install-text small { font-size: 11px; color: #aaa; }
-        .btn-do-install {
-            background: var(--taxi-yellow);
-            color: #000;
-            border: none;
-            border-radius: 6px;
-            padding: 8px 14px;
-            font-weight: 700;
-            font-size: 12px;
-            cursor: pointer;
-        }
-        .btn-close-install {
-            background: transparent;
-            color: #777;
-            border: none;
-            font-size: 16px;
-            padding: 0 4px;
-            cursor: pointer;
-        }
+    .btn-drive {
+      background: linear-gradient(180deg, #0077ff, #0044cc);
+      color: #fff;
+      border: 1px solid #0099ff;
+    }
+    .btn-drive.active {
+      background: linear-gradient(180deg, #00ddff, #0088cc);
+      color: #000;
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.4);
+    }
 
-        /* 영수증 모달 */
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.85);
-            align-items: center;
-            justify-content: center;
-            z-index: 999;
-            padding: 20px;
-        }
-        .receipt-card {
-            background: #fff;
-            color: #222;
-            width: 100%;
-            max-width: 320px;
-            padding: 18px;
-            border-radius: 4px;
-            border-top: 6px dashed #333;
-            border-bottom: 6px dashed #333;
-        }
-        .receipt-title { text-align: center; font-size: 16px; font-weight: 700; margin-bottom: 10px; }
-        .receipt-line { display: flex; justify-content: space-between; margin: 4px 0; font-size: 12px; }
-        .receipt-divider { border-top: 1px dashed #ccc; margin: 8px 0; }
-        .receipt-total { font-size: 16px; font-weight: 700; color: #d00000; }
-        .btn-share {
-            width: 100%;
-            background: #fee500;
-            color: #191919;
-            border: none;
-            padding: 12px;
-            font-weight: 700;
-            font-size: 14px;
-            border-radius: 6px;
-            margin-top: 10px;
-            cursor: pointer;
-        }
-        .modal-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-        .btn-modal-reset { background: #222; color: #fff; border: none; padding: 9px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
-        .btn-close { background: #e5e5e5; color: #333; border: none; padding: 9px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
-    </style>
+    .btn-pay {
+      background: linear-gradient(180deg, #ff8800, #cc5500);
+      color: #fff;
+      border: 1px solid #ffaa00;
+    }
+
+    .btn-reset {
+      background: linear-gradient(180deg, #ef4444, #991b1b);
+      color: #fff;
+      border: 1px solid #f87171;
+    }
+
+    .btn-share {
+      background: linear-gradient(180deg, #fee500, #e6cf00);
+      color: #000;
+      border: 1px solid #ffea2e;
+    }
+
+    .surcharges-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .btn-toggle {
+      background: #181b22;
+      border: 1px solid #282e3c;
+      color: #94a3b8;
+      border-radius: 6px;
+      padding: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-toggle.active {
+      background: #1e293b;
+      border-color: var(--led-gold);
+      color: var(--led-gold);
+      box-shadow: 0 0 8px var(--led-gold-dim);
+    }
+
+    /* Modal */
+    .receipt-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .receipt-box {
+      background: #0f1115;
+      border: 1px solid var(--led-cyan);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 380px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 0 30px rgba(0, 243, 255, 0.2);
+    }
+    .receipt-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--led-cyan);
+      text-align: center;
+      letter-spacing: 1px;
+    }
+    .receipt-body {
+      background: #060708;
+      border: 1px solid #1e222a;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+    .receipt-btns {
+      display: flex;
+      gap: 8px;
+    }
+    .r-btn {
+      flex: 1;
+      padding: 10px 0;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      border: none;
+    }
+    .r-copy { background: var(--led-cyan); color: #000; }
+    .r-close { background: #334155; color: #fff; }
+
+    /* Hidden Canvas & Video for PiP */
+    #pipCanvas { display: none; }
+    #pipVideo { display: none; }
+  </style>
 </head>
 <body>
 
-    <div class="container">
-        <!-- 1. 상단 택시 지붕 갓등 & 타이머 -->
-        <div class="roof-lamp-wrap">
-            <div class="taxi-roof-lamp lamp-vacant" id="taxiRoofLamp">TAXI</div>
-            <div class="timer-bar">
-                <span class="timer-display">경과시간 <b id="timerText">00:00:00</b></span>
-                <button class="mode-toggle gps-active" id="btnMode" onclick="toggleGPSMode()">🛰️ GPS: ON</button>
-            </div>
-        </div>
-
-        <!-- 2. 미터기 기계 본체 -->
-        <div class="meter-case">
-            <div class="brand-header">
-                <span>N-METER CARPOOL</span>
-                <span class="digital-num" id="clockDisplay">12:00</span>
-            </div>
-
-            <div class="screen">
-                <div class="status-lamps">
-                    <div class="lamp-group">
-                        <span class="lamp active-green" id="lampStatus">빈 차</span>
-                        <span class="lamp" id="lampSurcharge">할 증</span>
-                    </div>
-                    <span class="waiting-badge" id="waitingBadge">🛑 신호대기: 0s</span>
-                </div>
-
-                <div class="display-row">
-                    <span class="display-label" style="color:#22aa55;">총 요금</span>
-                    <div class="main-fare digital-num" id="txtTotal">0</div>
-                </div>
-
-                <div class="display-row" style="border-top: 1px dashed #112818; padding-top:4px;">
-                    <span class="display-label" style="color:#aa8822;">1인당 (<span id="txtPaxCount">1</span>명)</span>
-                    <div class="split-fare digital-num" id="txtPerPerson">0</div>
-                </div>
-
-                <div class="horse-track">
-                    <div class="horse-runner" id="horseGraphic">🏇💨</div>
-                </div>
-
-                <div class="meter-footer-info">
-                    <span>거리 <b id="txtDist" style="color:#fff;">0.0</b> km</span>
-                    <span>속도 <b id="txtSpeed" style="color:#fff;">0</b> km/h</span>
-                </div>
-            </div>
-
-            <div class="control-panel-top">
-                <button class="btn-taxi btn-run" id="btnRun" onclick="handleRun()">주 행</button>
-                <button class="btn-taxi btn-stop" onclick="handleStop()">지 불</button>
-            </div>
-
-            <div class="control-panel-sub">
-                <button class="btn-taxi btn-sub btn-surcharge" id="btnSurcharge" onclick="handleSurcharge()">할 증</button>
-                <button class="btn-taxi btn-sub btn-pax" id="btnPax" onclick="handlePax()">인원 (1명)</button>
-                <button class="btn-taxi btn-sub btn-reset" onclick="handleReset(false)">빈차 (초기화)</button>
-            </div>
-        </div>
-
-        <!-- 3. 하단 서브 모듈 -->
-        <div class="sub-console">
-            <div class="console-header">
-                <span>🛣️ 통행료</span>
-                <span style="color:var(--taxi-yellow); font-family:'Chakra Petch';" id="txtTollCost">0원</span>
-            </div>
-
-            <div class="toll-btn-grid">
-                <button class="btn-toll" onclick="addToll(1000)">+1,000</button>
-                <button class="btn-toll" onclick="addToll(3000)">+3,000</button>
-                <button class="btn-toll" onclick="addToll(5000)">+5,000</button>
-                <button class="btn-toll btn-toll-reset" onclick="resetToll()">리셋</button>
-            </div>
-
-            <div class="account-sec">
-                <span>계좌:</span>
-                <input type="text" class="account-input" id="cfgBankAccount" placeholder="카카오뱅크 3333-04-2190404 (스포츠산업연구소)" oninput="saveAccount()">
-            </div>
-
-            <div class="config-sec">
-                <label>기본요금 <input type="number" id="cfgBaseFare" value="4800">원</label>
-                <label>기본거리 <input type="number" id="cfgBaseDist" value="1.6" step="0.1">km</label>
-            </div>
-        </div>
+  <div class="app-container">
+    
+    <!-- PWA Auto-Install Banner -->
+    <div id="pwa-install-banner">
+      <span>📱 앱으로 설치하여 내비와 팝업창으로 쓰기</span>
+      <button id="pwa-install-btn">설치</button>
     </div>
 
-    <!-- 📲 자동 앱 설치 배너 -->
-    <div class="install-banner" id="installBanner">
-        <div class="install-info">
-            <span>🚕</span>
-            <div class="install-text">
-                <b>N-METER 앱 설치</b>
-                <small>홈 화면에 진짜 앱으로 설치하기</small>
-            </div>
+    <!-- Top Status Bar -->
+    <div class="top-status-bar">
+      <div id="capLamp" class="cap-lamp active-empty">
+        <span>●</span> <span id="capLampText">빈 차</span>
+      </div>
+      <div class="top-tools">
+        <button id="btnPip" class="pip-btn">🔲 미니창 (내비용)</button>
+        <div class="gps-indicator">
+          <div id="gpsDot" class="gps-dot"></div>
+          <span id="gpsText">GPS 대기</span>
         </div>
-        <div style="display:flex; align-items:center; gap:6px;">
-            <button class="btn-do-install" onclick="triggerPWAInstall()">설치</button>
-            <button class="btn-close-install" onclick="closeInstallBanner()">✕</button>
-        </div>
+      </div>
     </div>
 
-    <!-- 영수증 모달 -->
-    <div class="modal-overlay" id="receiptModal">
-        <div class="receipt-card">
-            <div class="receipt-title">🧾 여행 정산 영수증</div>
-            <div class="receipt-line"><span>운행 일시</span><span id="recDate">-</span></div>
-            <div class="receipt-line"><span>운행 시간</span><span id="recTripTime">00:00:00</span></div>
-            <div class="receipt-line"><span>총 주행거리</span><span id="recDist">0.0 km</span></div>
-            <div class="receipt-line"><span>택시 미터 요금</span><span id="recMeterFare">0원</span></div>
-            <div class="receipt-line"><span>고속도로 통행료</span><span id="recTollFare">0원</span></div>
-            <div class="receipt-divider"></div>
-            <div class="receipt-line"><span>총 합계 금액</span><span id="recTotalFare" style="font-weight:700;">0원</span></div>
-            <div class="receipt-line"><span>탑승 인원</span><span id="recPax">0명</span></div>
-            <div class="receipt-divider"></div>
-            <div class="receipt-line receipt-total"><span>1인당 보낼 금액</span><span id="recPerPerson">0원</span></div>
-            
-            <button class="btn-share" onclick="copyReceiptText()">📋 카톡 정산문구 복사하기</button>
-            <div class="modal-btn-row">
-                <button class="btn-modal-reset" onclick="handleReset(true)">🔄 새 운행</button>
-                <button class="btn-close" onclick="closeModal()">닫기</button>
-            </div>
+    <!-- Main Meter Box -->
+    <div class="meter-display-box">
+      <div class="fare-header">
+        <div class="fare-title">TOTAL FARE</div>
+        <div class="status-tags">
+          <span id="tagNight" class="tag">심야 +20%</span>
+          <span id="tagCity" class="tag">시외 +20%</span>
         </div>
+      </div>
+
+      <div class="fare-main">
+        <div id="fareDigits" class="fare-digits">4,800</div>
+        <div class="fare-unit">원</div>
+      </div>
+
+      <!-- Running Horse Track -->
+      <div class="horse-track">
+        <div id="horseProgress" class="horse-progress-line"></div>
+        <div id="horseRunner" class="horse-runner">🐎</div>
+        <div id="horseDistRemain" class="horse-track-text">기본거리 (1.6km)</div>
+      </div>
+
+      <!-- Sub Metrics -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">주행거리</div>
+          <div id="valDist" class="metric-val">0.00 km</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">현재속도</div>
+          <div id="valSpeed" class="metric-val">0 km/h</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">주행시간</div>
+          <div id="valTime" class="metric-val">00:00</div>
+        </div>
+      </div>
     </div>
 
-    <script>
-        /* === PWA 자동 설치 등록 === */
-        let deferredPrompt = null;
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('sw.js').catch(() => {});
+    <!-- N-Split Calculator Card -->
+    <div class="split-section">
+      <div class="split-header">
+        <div class="split-title">👥 N빵 정산 인원</div>
+        <div class="passenger-control">
+          <button class="p-btn" id="btnPMinus">-</button>
+          <span class="p-count" id="pCountText">1명</span>
+          <button class="p-btn" id="btnPPlus">+</button>
+        </div>
+      </div>
+
+      <div class="split-result-row">
+        <div class="split-each-label">1인당 부담금</div>
+        <div id="splitEachAmt" class="split-each-amt">4,800 원</div>
+      </div>
+    </div>
+
+    <!-- Extras (Tolls + Account) -->
+    <div class="extras-row">
+      <div class="extra-card">
+        <div class="extra-label">
+          <span>고속도로 통행료</span>
+          <span id="tollValText" style="color:var(--led-cyan); font-family:monospace;">+0원</span>
+        </div>
+        <div class="toll-btns">
+          <button class="toll-b" onclick="addToll(1000)">+1천</button>
+          <button class="toll-b" onclick="addToll(3000)">+3천</button>
+          <button class="toll-b" onclick="addToll(5000)">+5천</button>
+          <button class="toll-b" onclick="resetToll()">초기화</button>
+        </div>
+      </div>
+
+      <div class="extra-card">
+        <div class="extra-label">정산받을 계좌번호 (자동저장)</div>
+        <input type="text" id="bankAccountInput" class="account-input" placeholder="예: 카카오 3333-01-xxxx (홍길동)">
+      </div>
+    </div>
+
+    <!-- Surcharges Toggle -->
+    <div class="surcharges-row">
+      <button id="btnNight" class="btn-toggle">🌙 심야할증 (20%)</button>
+      <button id="btnCity" class="btn-toggle">🏙️ 시외할증 (20%)</button>
+    </div>
+
+    <!-- Main Taxi Controls -->
+    <div class="controls-grid">
+      <button id="btnDrive" class="btn-taxi btn-drive">
+        <span>주 행</span>
+        <span class="sub">START METER</span>
+      </button>
+
+      <button id="btnPay" class="btn-taxi btn-pay">
+        <span>지 불</span>
+        <span class="sub">STOP / CALC</span>
+      </button>
+
+      <button id="btnReset" class="btn-taxi btn-reset">
+        <span>빈 차 (초기화)</span>
+        <span class="sub">RESET ALL</span>
+      </button>
+
+      <button id="btnShare" class="btn-taxi btn-share">
+        <span>카톡 N빵 영수증</span>
+        <span class="sub">SHARE RECEIPT</span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Receipt Modal -->
+  <div id="receiptModal" class="receipt-modal">
+    <div class="receipt-box">
+      <div class="receipt-title">🧾 N-METER 정산 영수증</div>
+      <div id="receiptContent" class="receipt-body"></div>
+      <div class="receipt-btns">
+        <button id="btnCopyReceipt" class="r-btn r-copy">카카오톡 복사</button>
+        <button id="btnCloseReceipt" class="r-btn r-close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Elements for Floating PiP Engine -->
+  <canvas id="pipCanvas" width="480" height="240"></canvas>
+  <video id="pipVideo" autoplay muted playsinline></video>
+
+  <script>
+    /* ========================================================
+       1. SEOUL TAXI TARIFF CONSTANTS (표준 서울 요금 체계)
+       ======================================================== */
+    const BASE_FARE = 4800;          // 기본요금 4,800원
+    const BASE_DIST_KM = 1.6;        // 기본거리 1.6km
+    const DIST_UNIT_M = 131;         // 거리당 요금 기준 (131m당 100원)
+    const TIME_UNIT_SEC = 30;        // 시간당 요금 기준 (30초당 100원, 15km/h 이하 시)
+    const FARE_UNIT_KRW = 100;       // 요금 부과 단위 (100원)
+
+    /* ========================================================
+       2. METER STATE & RECOVERY STORAGE
+       ======================================================== */
+    let tripState = 'EMPTY'; // 'EMPTY', 'RUNNING', 'PAYMENT'
+    let totalFare = BASE_FARE;
+    let distanceKm = 0.0;
+    let currentSpeed = 0;
+    let elapsedSeconds = 0;
+    let tollFee = 0;
+    let passengerCount = 1;
+    let isNight = false;
+    let isCity = false;
+
+    // Distance & Time Increment Accumulators
+    let accDistanceBeyondBaseM = 0; // 기본거리 이후 누적 거리 (m)
+    let accIdleSeconds = 0;          // 15km/h 이하 정체/대기 누적 시간 (sec)
+
+    // GPS & Dead Reckoning (추측항법) Tracking
+    let lastLat = null;
+    let lastLng = null;
+    let lastGPSUpdateTime = 0;
+    let lastKnownSpeed = 0;
+    let isTunnelMode = false;
+    let watchId = null;
+    let tickerInterval = null;
+    let wakeLock = null;
+
+    // Audio SFX Generator (Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(freq = 880, type = 'sine', duration = 0.08) {
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    /* ========================================================
+       3. REALTIME STATE AUTO-SAVE & RESTORE (초기화 방지 엔진)
+       ======================================================== */
+    const STORAGE_KEY = 'nmeter_active_trip_v2';
+
+    function saveTripState() {
+      if (tripState === 'EMPTY') {
+        localStorage.removeItem(STORAGE_KEY);
+        return;
+      }
+      const data = {
+        tripState,
+        totalFare,
+        distanceKm,
+        elapsedSeconds,
+        tollFee,
+        passengerCount,
+        isNight,
+        isCity,
+        accDistanceBeyondBaseM,
+        accIdleSeconds,
+        lastSavedTime: Date.now()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function loadAndRestoreState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return;
+        const data = JSON.parse(saved);
+        if (!data || data.tripState === 'EMPTY') return;
+
+        tripState = data.tripState;
+        totalFare = data.totalFare || BASE_FARE;
+        distanceKm = data.distanceKm || 0.0;
+        elapsedSeconds = data.elapsedSeconds || 0;
+        tollFee = data.tollFee || 0;
+        passengerCount = data.passengerCount || 1;
+        isNight = !!data.isNight;
+        isCity = !!data.isCity;
+        accDistanceBeyondBaseM = data.accDistanceBeyondBaseM || 0;
+        accIdleSeconds = data.accIdleSeconds || 0;
+
+        // 버튼 상태 및 UI 복원
+        if (isNight) document.getElementById('btnNight').classList.add('active');
+        if (isCity) document.getElementById('btnCity').classList.add('active');
+        document.getElementById('tagNight').className = isNight ? 'tag on-night' : 'tag';
+        document.getElementById('tagCity').className = isCity ? 'tag on-city' : 'tag';
+
+        if (tripState === 'RUNNING') {
+          setCapLamp('DRIVING', '주 행');
+          document.getElementById('btnDrive').classList.add('active');
+          startTicker();
+          startGPS();
+          requestWakeLock();
+        } else if (tripState === 'PAYMENT') {
+          setCapLamp('PAY', '지 불');
+          document.getElementById('btnDrive').classList.remove('active');
         }
 
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            setTimeout(() => {
-                document.getElementById('installBanner').style.display = 'flex';
-            }, 1500);
-        });
+        updateUI();
+      } catch (e) {
+        console.warn('복구 실패:', e);
+      }
+    }
 
-        function triggerPWAInstall() {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                deferredPrompt.userChoice.then((choice) => {
-                    if (choice.outcome === 'accepted') {
-                        document.getElementById('installBanner').style.display = 'none';
-                    }
-                    deferredPrompt = null;
-                });
+    /* ========================================================
+       4. FARE COMPUTATION ENGINE
+       ======================================================== */
+    function getSurchargeMultiplier() {
+      let m = 1.0;
+      if (isNight) m += 0.2;
+      if (isCity) m += 0.2;
+      return m;
+    }
+
+    function addFareUnits(units = 1) {
+      const multiplier = getSurchargeMultiplier();
+      const added = Math.round(units * FARE_UNIT_KRW * multiplier);
+      totalFare += added;
+      playBeep(1200, 'square', 0.06);
+    }
+
+    function processMovementStep(distM, speedKmH) {
+      if (tripState !== 'RUNNING') return;
+
+      distanceKm += (distM / 1000);
+
+      if (distanceKm <= BASE_DIST_KM) {
+        // 1. 기본거리 이내
+        if (speedKmH <= 15) {
+          accIdleSeconds += 1;
+          if (accIdleSeconds >= TIME_UNIT_SEC) {
+            addFareUnits(1);
+            accIdleSeconds -= TIME_UNIT_SEC;
+          }
+        }
+      } else {
+        // 2. 기본거리 초과
+        if (speedKmH > 15) {
+          accDistanceBeyondBaseM += distM;
+          while (accDistanceBeyondBaseM >= DIST_UNIT_M) {
+            addFareUnits(1);
+            accDistanceBeyondBaseM -= DIST_UNIT_M;
+          }
+        } else {
+          accIdleSeconds += 1;
+          if (accIdleSeconds >= TIME_UNIT_SEC) {
+            addFareUnits(1);
+            accIdleSeconds -= TIME_UNIT_SEC;
+          }
+        }
+      }
+
+      updateUI();
+      saveTripState();
+    }
+
+    /* ========================================================
+       5. 1-SECOND TICKER & DEAD RECKONING (추측항법)
+       ======================================================== */
+    function startTicker() {
+      if (tickerInterval) clearInterval(tickerInterval);
+      tickerInterval = setInterval(() => {
+        if (tripState !== 'RUNNING') return;
+
+        elapsedSeconds++;
+
+        // 터널/지하차도 감지 (3.5초 이상 GPS 신호 없을 시 직전 속도로 추측 항법 적용)
+        const timeSinceGPS = Date.now() - lastGPSUpdateTime;
+        if (timeSinceGPS > 3500 && lastKnownSpeed >= 20) {
+          isTunnelMode = true;
+          document.getElementById('gpsDot').className = 'gps-dot tunnel';
+          document.getElementById('gpsText').innerText = '터널 추측항법';
+
+          currentSpeed = lastKnownSpeed;
+          const distThisSecM = (currentSpeed * 1000) / 3600;
+          processMovementStep(distThisSecM, currentSpeed);
+        } else if (timeSinceGPS <= 3500) {
+          isTunnelMode = false;
+        }
+
+        updateUI();
+        saveTripState();
+        drawPipCanvas();
+      }, 1000);
+    }
+
+    /* ========================================================
+       6. ACCURATE GPS SENSOR ENGINE
+       ======================================================== */
+    function calculateHaversineM(lat1, lon1, lat2, lon2) {
+      const R = 6371e3;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    function startGPS() {
+      if (!navigator.geolocation) {
+        alert('이 기기는 GPS를 지원하지 않습니다.');
+        return;
+      }
+
+      if (watchId) navigator.geolocation.clearWatch(watchId);
+
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          lastGPSUpdateTime = Date.now();
+          const { latitude, longitude, speed, accuracy } = pos.coords;
+
+          if (accuracy > 30) return; // 오차 큰 GPS 신호 필터링
+
+          document.getElementById('gpsDot').className = 'gps-dot active';
+          document.getElementById('gpsText').innerText = `GPS 수신 (${Math.round(accuracy)}m)`;
+
+          let spdKmH = 0;
+          if (speed !== null && speed >= 0) {
+            spdKmH = Math.round(speed * 3.6);
+          }
+
+          if (lastLat !== null && lastLng !== null) {
+            const distM = calculateHaversineM(lastLat, lastLng, latitude, longitude);
+
+            // 신호 대기 시 정지 상태 GPS 지터링 노이즈 방지
+            if (spdKmH < 4 && distM < 4) {
+              currentSpeed = 0;
+              processMovementStep(0, 0);
+            } else if (distM < 500) {
+              currentSpeed = spdKmH;
+              if (spdKmH >= 10) lastKnownSpeed = spdKmH;
+              processMovementStep(distM, currentSpeed);
             }
+          }
+
+          lastLat = latitude;
+          lastLng = longitude;
+        },
+        (err) => {
+          document.getElementById('gpsDot').className = 'gps-dot';
+          document.getElementById('gpsText').innerText = 'GPS 검색중';
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+    }
+
+    /* ========================================================
+       7. UI RENDERER & RUNNING HORSE
+       ======================================================== */
+    function setCapLamp(mode, text) {
+      const lamp = document.getElementById('capLamp');
+      const lampText = document.getElementById('capLampText');
+      lamp.className = 'cap-lamp active-' + mode.toLowerCase();
+      lampText.innerText = text;
+    }
+
+    function updateUI() {
+      document.getElementById('fareDigits').innerText = totalFare.toLocaleString();
+      document.getElementById('valDist').innerText = distanceKm.toFixed(2) + ' km';
+      document.getElementById('valSpeed').innerText = currentSpeed + ' km/h';
+
+      const mm = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
+      const ss = String(elapsedSeconds % 60).padStart(2, '0');
+      document.getElementById('valTime').innerText = `${mm}:${ss}`;
+
+      // N빵 계산기
+      const grandTotal = totalFare + tollFee;
+      const eachAmt = Math.ceil((grandTotal / passengerCount) / 100) * 100;
+      document.getElementById('splitEachAmt').innerText = eachAmt.toLocaleString() + ' 원';
+      document.getElementById('pCountText').innerText = passengerCount + '명';
+      document.getElementById('tollValText').innerText = `+${tollFee.toLocaleString()}원`;
+
+      // 말 달리기 애니메이션 연산
+      const runner = document.getElementById('horseRunner');
+      const prog = document.getElementById('horseProgress');
+      const distRemain = document.getElementById('horseDistRemain');
+
+      if (distanceKm < BASE_DIST_KM) {
+        const pct = (distanceKm / BASE_DIST_KM) * 100;
+        runner.style.left = `calc(${pct}% - 14px)`;
+        prog.style.width = pct + '%';
+        const remM = Math.max(0, Math.round((BASE_DIST_KM - distanceKm) * 1000));
+        distRemain.innerText = `기본요금 남음 (${remM}m)`;
+      } else {
+        const nextDistM = (distanceKm * 1000 - BASE_DIST_KM * 1000) % DIST_UNIT_M;
+        const pct = (nextDistM / DIST_UNIT_M) * 100;
+        runner.style.left = `calc(${pct}% - 14px)`;
+        prog.style.width = pct + '%';
+        distRemain.innerText = `요금 상승까지 ${Math.round(DIST_UNIT_M - nextDistM)}m`;
+      }
+    }
+
+    /* ========================================================
+       8. BUTTON HANDLERS
+       ======================================================== */
+    document.getElementById('btnDrive').addEventListener('click', () => {
+      playBeep(980, 'sine', 0.1);
+      tripState = 'RUNNING';
+      setCapLamp('DRIVING', '주 행');
+      document.getElementById('btnDrive').classList.add('active');
+      startTicker();
+      startGPS();
+      requestWakeLock();
+      saveTripState();
+    });
+
+    document.getElementById('btnPay').addEventListener('click', () => {
+      if (tripState === 'EMPTY') return;
+      playBeep(660, 'sine', 0.15);
+      tripState = 'PAYMENT';
+      setCapLamp('PAY', '지 불');
+      document.getElementById('btnDrive').classList.remove('active');
+      currentSpeed = 0;
+      updateUI();
+      saveTripState();
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      if (!confirm('미터기를 [빈차] 상태로 초기화할까요?')) return;
+      playBeep(440, 'triangle', 0.1);
+      tripState = 'EMPTY';
+      totalFare = BASE_FARE;
+      distanceKm = 0.0;
+      currentSpeed = 0;
+      elapsedSeconds = 0;
+      accDistanceBeyondBaseM = 0;
+      accIdleSeconds = 0;
+      tollFee = 0;
+      setCapLamp('EMPTY', '빈 차');
+      document.getElementById('btnDrive').classList.remove('active');
+      if (tickerInterval) clearInterval(tickerInterval);
+      saveTripState();
+      updateUI();
+    });
+
+    // 승객 수 조절
+    document.getElementById('btnPMinus').addEventListener('click', () => {
+      if (passengerCount > 1) {
+        passengerCount--;
+        playBeep(700);
+        updateUI();
+        saveTripState();
+      }
+    });
+    document.getElementById('btnPPlus').addEventListener('click', () => {
+      if (passengerCount < 10) {
+        passengerCount++;
+        playBeep(900);
+        updateUI();
+        saveTripState();
+      }
+    });
+
+    // 통행료 조절
+    window.addToll = function(amt) {
+      tollFee += amt;
+      playBeep(1100);
+      updateUI();
+      saveTripState();
+    };
+    window.resetToll = function() {
+      tollFee = 0;
+      playBeep(500);
+      updateUI();
+      saveTripState();
+    };
+
+    // 할증 토글
+    document.getElementById('btnNight').addEventListener('click', function() {
+      isNight = !isNight;
+      this.classList.toggle('active', isNight);
+      document.getElementById('tagNight').className = isNight ? 'tag on-night' : 'tag';
+      playBeep(850);
+      saveTripState();
+    });
+    document.getElementById('btnCity').addEventListener('click', function() {
+      isCity = !isCity;
+      this.classList.toggle('active', isCity);
+      document.getElementById('tagCity').className = isCity ? 'tag on-city' : 'tag';
+      playBeep(850);
+      saveTripState();
+    });
+
+    /* ========================================================
+       9. KAKAOTALK RECEIPT SHARER
+       ======================================================== */
+    document.getElementById('btnShare').addEventListener('click', () => {
+      const grandTotal = totalFare + tollFee;
+      const eachAmt = Math.ceil((grandTotal / passengerCount) / 100) * 100;
+      const mm = String(Math.floor(elapsedSeconds / 60)).padStart(2, '0');
+      const ss = String(elapsedSeconds % 60).padStart(2, '0');
+      const account = document.getElementById('bankAccountInput').value.trim() || '현장 정산 / 문의';
+
+      const receipt = 
+`[🚖 N-METER 카풀 정산 영수증]
+━━━━━━━━━━━━━━━━
+▪ 주행 거리: ${distanceKm.toFixed(2)} km
+▪ 주행 시간: ${mm}분 ${ss}초
+▪ 미터기 요금: ${totalFare.toLocaleString()}원
+▪ 통행료(톨비): ${tollFee.toLocaleString()}원
+────────────────
+▪ 총 합계: ${grandTotal.toLocaleString()}원
+▪ 탑승 인원: ${passengerCount}명
+⭐ 1인당 입금액: ${eachAmt.toLocaleString()}원
+────────────────
+▪ 입금 계좌: ${account}
+━━━━━━━━━━━━━━━━
+친구들과 즐거운 N빵 여행! (N-METER)`;
+
+      document.getElementById('receiptContent').innerText = receipt;
+      document.getElementById('receiptModal').style.display = 'flex';
+    });
+
+    document.getElementById('btnCopyReceipt').addEventListener('click', () => {
+      const text = document.getElementById('receiptContent').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('영수증이 복사되었습니다! 카카오톡 단톡방에 붙여넣기(Ctrl+V) 하세요.');
+        document.getElementById('receiptModal').style.display = 'none';
+      }).catch(() => {
+        alert('복사에 실패했습니다. 화면의 텍스트를 직접 복사해주세요.');
+      });
+    });
+
+    document.getElementById('btnCloseReceipt').addEventListener('click', () => {
+      document.getElementById('receiptModal').style.display = 'none';
+    });
+
+    // 계좌번호 로컬스토리지 기억
+    const bankInput = document.getElementById('bankAccountInput');
+    bankInput.value = localStorage.getItem('nmeter_bank_account') || '';
+    bankInput.addEventListener('input', () => {
+      localStorage.setItem('nmeter_bank_account', bankInput.value);
+    });
+
+    /* ========================================================
+       10. SCREEN WAKE LOCK API (화면 꺼짐 방지)
+       ======================================================== */
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (err) {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && tripState === 'RUNNING') {
+        requestWakeLock();
+      }
+    });
+
+    /* ========================================================
+       11. FLOATING MINI PIP ENGINE (내비 위에 띄우기)
+       ======================================================== */
+    const pipCanvas = document.getElementById('pipCanvas');
+    const pipCtx = pipCanvas.getContext('2d');
+    const pipVideo = document.getElementById('pipVideo');
+    let pipStream = null;
+
+    function drawPipCanvas() {
+      // 캔버스 배경
+      pipCtx.fillStyle = '#08090a';
+      pipCtx.fillRect(0, 0, 480, 240);
+
+      // 테두리
+      pipCtx.strokeStyle = '#00f3ff';
+      pipCtx.lineWidth = 4;
+      pipCtx.strokeRect(4, 4, 472, 232);
+
+      // 상단 타이틀
+      pipCtx.fillStyle = '#94a3b8';
+      pipCtx.font = 'bold 20px sans-serif';
+      pipCtx.fillText('N-METER 실시간 요금', 20, 38);
+
+      // 요금 메인 (황금색)
+      pipCtx.fillStyle = '#ffb700';
+      pipCtx.font = 'bold 58px sans-serif';
+      pipCtx.textAlign = 'right';
+      pipCtx.fillText(totalFare.toLocaleString() + ' 원', 455, 115);
+
+      // 서브 메트릭
+      pipCtx.textAlign = 'left';
+      pipCtx.fillStyle = '#00f3ff';
+      pipCtx.font = 'bold 24px sans-serif';
+      pipCtx.fillText(`거리: ${distanceKm.toFixed(2)}km | 속도: ${currentSpeed}km/h`, 20, 165);
+
+      // 1인당 N빵
+      const grand = totalFare + tollFee;
+      const each = Math.ceil((grand / passengerCount) / 100) * 100;
+      pipCtx.fillStyle = '#00ff88';
+      pipCtx.font = 'bold 22px sans-serif';
+      pipCtx.fillText(`1인(${passengerCount}명): ${each.toLocaleString()}원`, 20, 208);
+    }
+
+    document.getElementById('btnPip').addEventListener('click', async () => {
+      try {
+        if (!document.pictureInPictureEnabled) {
+          alert('이 브라우저는 PiP 기능을 지원하지 않습니다. 갤럭시의 [팝업 화면으로 열기]를 사용해주세요!');
+          return;
         }
 
-        function closeInstallBanner() {
-            document.getElementById('installBanner').style.display = 'none';
+        drawPipCanvas();
+        if (!pipStream) {
+          pipStream = pipCanvas.captureStream(10);
+          pipVideo.srcObject = pipStream;
+          await pipVideo.play();
         }
+        await pipVideo.requestPictureInPicture();
+      } catch (err) {
+        alert('내비용 작은 창으로 띄우시려면,\n갤럭시 화면 하단 [|||] 버튼 -> N-METER 아이콘 터치 -> [팝업 화면으로 열기]를 누르시면 가장 완벽하게 작동합니다!');
+      }
+    });
 
-        /* === 사운드 시스템 === */
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        function beep(freq, duration, type='sine') {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            try {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + duration);
-            } catch(e){}
+    /* ========================================================
+       12. PWA INSTALL & INITIALIZATION
+       ======================================================== */
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('pwa-install-banner').style.display = 'flex';
+    });
+
+    document.getElementById('pwa-install-btn').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          document.getElementById('pwa-install-banner').style.display = 'none';
         }
+        deferredPrompt = null;
+      }
+    });
 
-        const playBtnSound = () => beep(750, 0.06, 'square');
-        const playMeterTick = () => beep(1400, 0.04, 'sine');
-        const playCoinSound = () => { beep(987, 0.08); setTimeout(() => beep(1318, 0.15), 80); };
-        const playFinishSound = () => {
-            beep(523, 0.08); setTimeout(() => beep(659, 0.08), 90); setTimeout(() => beep(783, 0.15), 180);
-        };
-        const playResetSound = () => {
-            beep(600, 0.07, 'triangle'); setTimeout(() => beep(400, 0.12, 'triangle'), 80);
-        };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
-        /* === 상태 변수 === */
-        let isDriving = false;
-        let isSurcharge = false;
-        let useRealGPS = true;
-        let paxCount = 1;
-        
-        let meterFare = 0;
-        let tollCost = 0;
-        let distanceKm = 0;
-        let currentSpeed = 0;
-
-        let waitingSeconds = 0;     // 신호 대기(서행) 누적 초
-        let distanceAfterBase = 0;  // 1.6km 이후 거리 누적 (m)
-
-        let tripSeconds = 0;
-        let timerInterval = null;
-        let simTimer = null;
-        let horseX = -40;
-        let prevLat = null, prevLon = null;
-        let watchId = null;
-        let wakeLock = null;
-
-        try {
-            const savedAcc = localStorage.getItem('nmeter_bank_account');
-            if (savedAcc) document.getElementById('cfgBankAccount').value = savedAcc;
-        } catch(e){}
-
-        function saveAccount() {
-            try {
-                localStorage.setItem('nmeter_bank_account', document.getElementById('cfgBankAccount').value);
-            } catch(e){}
-        }
-
-        setInterval(() => {
-            const now = new Date();
-            document.getElementById('clockDisplay').innerText = 
-                String(now.getHours()).padStart(2,'0') + ":" + String(now.getMinutes()).padStart(2,'0');
-        }, 1000);
-
-        async function requestWakeLock() {
-            try {
-                if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
-            } catch (err) {}
-        }
-        function releaseWakeLock() {
-            if (wakeLock !== null) { wakeLock.release().then(() => wakeLock = null); }
-        }
-
-        function toggleGPSMode() {
-            playBtnSound();
-            if (isDriving) { alert("주행 중에는 모드를 변경할 수 없습니다."); return; }
-            useRealGPS = !useRealGPS;
-            const btn = document.getElementById('btnMode');
-            btn.className = useRealGPS ? "mode-toggle gps-active" : "mode-toggle";
-            btn.innerText = useRealGPS ? "🛰️ GPS: ON" : "🛰️ GPS: OFF";
-        }
-
-        function handleRun() {
-            playBtnSound();
-            isDriving = !isDriving;
-
-            const btn = document.getElementById('btnRun');
-            const lamp = document.getElementById('lampStatus');
-            const roofLamp = document.getElementById('taxiRoofLamp');
-
-            if (isDriving) {
-                btn.innerText = "일시정지";
-                btn.classList.add('driving');
-                lamp.innerText = "주 행";
-                lamp.className = "lamp active-green";
-                roofLamp.className = "taxi-roof-lamp lamp-driving";
-
-                const baseFare = parseInt(document.getElementById('cfgBaseFare').value) || 4800;
-                if (meterFare === 0) {
-                    meterFare = baseFare;
-                    renderUI();
-                }
-
-                requestWakeLock();
-
-                // 1초 단위 타이머
-                timerInterval = setInterval(() => {
-                    tripSeconds++;
-                    updateTimerText();
-
-                    // ⭐ 핵심 보정: 시속 15km/h 이하일 때만 시간 요금 카운트 (이중 과금 방지)
-                    if (isDriving && currentSpeed <= 15) {
-                        waitingSeconds++;
-                        document.getElementById('waitingBadge').className = "waiting-badge active";
-                        document.getElementById('waitingBadge').innerText = `🛑 신호대기: ${waitingSeconds}s / 30s`;
-
-                        if (waitingSeconds >= 30) {
-                            let add = isSurcharge ? 120 : 100;
-                            meterFare += add;
-                            waitingSeconds = 0;
-                            playMeterTick();
-                            renderUI();
-                        }
-                    } else {
-                        // 정상 주행 중에는 대기 카운트 리셋
-                        waitingSeconds = 0;
-                        document.getElementById('waitingBadge').className = "waiting-badge";
-                        document.getElementById('waitingBadge').innerText = `🛑 신호대기: 0s`;
-                    }
-                }, 1000);
-
-                if (useRealGPS) startGPSTracking();
-                else simTimer = setInterval(runSimulation, 500);
-            } else {
-                btn.innerText = "주 행";
-                btn.classList.remove('driving');
-                lamp.innerText = "정 지";
-                lamp.className = "lamp active-amber";
-
-                clearInterval(timerInterval);
-                clearInterval(simTimer);
-                if (watchId) navigator.geolocation.clearWatch(watchId);
-                releaseWakeLock();
-                currentSpeed = 0;
-                document.getElementById('waitingBadge').className = "waiting-badge";
-                renderUI();
-            }
-        }
-
-        function updateTimerText() {
-            const h = String(Math.floor(tripSeconds / 3600)).padStart(2, '0');
-            const m = String(Math.floor((tripSeconds % 3600) / 60)).padStart(2, '0');
-            const s = String(tripSeconds % 60).padStart(2, '0');
-            document.getElementById('timerText').innerText = `${h}:${m}:${s}`;
-        }
-
-        /* ⭐ 핵심 보정: 실제 택시 규격 거리 요금 계산 */
-        function calculateTaxiFare(deltaDistKm) {
-            // 1. 차가 멈춰 있을 때(정차 시) GPS 떨림으로 인한 가짜 거리 적립 원천 차단!
-            if (currentSpeed < 4) return;
-
-            distanceKm += deltaDistKm;
-            const baseDistKm = parseFloat(document.getElementById('cfgBaseDist').value) || 1.6;
-
-            // 2. 기본 거리(1.6km) 초과 & 시속 15km 초과 주행 시에만 순수 거리요금 부과!
-            // (15km 이하 서행 중에는 시간 요금만 올라가므로 이중 과금 방지)
-            if (distanceKm > baseDistKm && currentSpeed > 15) {
-                distanceAfterBase += (deltaDistKm * 1000);
-                while (distanceAfterBase >= 131) {
-                    let unitFee = isSurcharge ? 120 : 100;
-                    meterFare += unitFee;
-                    distanceAfterBase -= 131;
-                    playMeterTick();
-                }
-            }
-            renderUI();
-        }
-
-        function renderUI() {
-            const total = meterFare + tollCost;
-            document.getElementById('txtTotal').innerText = Math.floor(total).toLocaleString();
-            let perPerson = total > 0 ? Math.ceil((total / paxCount) / 10) * 10 : 0;
-            document.getElementById('txtPerPerson').innerText = perPerson.toLocaleString();
-            document.getElementById('txtDist').innerText = distanceKm.toFixed(1);
-            document.getElementById('txtSpeed').innerText = Math.round(currentSpeed);
-            document.getElementById('txtTollCost').innerText = tollCost.toLocaleString() + "원";
-
-            if (isDriving && currentSpeed > 0) {
-                horseX += (currentSpeed / 8);
-                if (horseX > 320) horseX = -40;
-                document.getElementById('horseGraphic').style.left = horseX + 'px';
-            }
-        }
-
-        function runSimulation() {
-            if (Math.random() > 0.3) {
-                currentSpeed = Math.floor(Math.random() * 20) + 55;
-                let deltaDist = (currentSpeed / 3600) * 0.5;
-                calculateTaxiFare(deltaDist);
-            } else {
-                currentSpeed = 0;
-            }
-        }
-
-        function addToll(amount) {
-            playCoinSound();
-            tollCost += amount;
-            renderUI();
-        }
-        function resetToll() {
-            playBtnSound();
-            tollCost = 0;
-            renderUI();
-        }
-
-        /* ⭐ 정밀 GPS 필터링 (신호대기 떨림 및 튀는 현상 제거) */
-        function startGPSTracking() {
-            if (!navigator.geolocation) {
-                alert("GPS 미지원 브라우저입니다.");
-                handleRun();
-                return;
-            }
-            prevLat = null; prevLon = null;
-            watchId = navigator.geolocation.watchPosition(
-                (pos) => {
-                    const { latitude, longitude, speed, accuracy } = pos.coords;
-
-                    // GPS 오차가 25m 이상으로 튈 때는 노이즈로 간주하고 무시
-                    if (accuracy && accuracy > 25) return;
-
-                    currentSpeed = (speed !== null && speed >= 0) ? (speed * 3.6) : 0;
-
-                    if (prevLat !== null && prevLon !== null) {
-                        const d = getDistanceFromLatLon(prevLat, prevLon, latitude, longitude);
-                        // 시속 4km 이상 실제로 달릴 때만 거리 반영 (정차 시 제자리 떨림 차단)
-                        if (d > 0.005 && currentSpeed >= 4) {
-                            calculateTaxiFare(d);
-                        }
-                    }
-                    prevLat = latitude;
-                    prevLon = longitude;
-                },
-                (err) => console.warn(err),
-                { enableHighAccuracy: true, maximumAge: 1000 }
-            );
-        }
-
-        function getDistanceFromLatLon(lat1, lon1, lat2, lon2) {
-            const R = 6371;
-            const dLat = (lat2 - lat1) * (Math.PI / 180);
-            const dLon = (lon2 - lon1) * (Math.PI / 180);
-            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                      Math.cos(lat1 * (Math.PI/180)) * Math.cos(lat2 * (Math.PI/180)) * Math.sin(dLon/2) * Math.sin(dLon/2);
-            return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
-        }
-
-        function handleSurcharge() {
-            playBtnSound();
-            isSurcharge = !isSurcharge;
-            document.getElementById('btnSurcharge').classList.toggle('active', isSurcharge);
-            document.getElementById('lampSurcharge').className = isSurcharge ? "lamp active-amber" : "lamp";
-        }
-
-        function handlePax() {
-            playBtnSound();
-            paxCount = paxCount >= 6 ? 1 : paxCount + 1;
-            document.getElementById('txtPaxCount').innerText = paxCount;
-            document.getElementById('btnPax').innerText = `인원 (${paxCount}명)`;
-            renderUI();
-        }
-
-        function handleStop() {
-            const total = meterFare + tollCost;
-            if (total === 0) return;
-            playFinishSound();
-
-            if (isDriving) handleRun();
-            document.getElementById('lampStatus').innerText = "지 불";
-            document.getElementById('lampStatus').className = "lamp active-red";
-
-            const now = new Date();
-            document.getElementById('recDate').innerText = `${now.getMonth()+1}월 ${now.getDate()}일 ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
-            document.getElementById('recTripTime').innerText = document.getElementById('timerText').innerText;
-            document.getElementById('recDist').innerText = `${distanceKm.toFixed(1)} km`;
-            document.getElementById('recMeterFare').innerText = `${Math.floor(meterFare).toLocaleString()} 원`;
-            document.getElementById('recTollFare').innerText = `${tollCost.toLocaleString()} 원`;
-            document.getElementById('recTotalFare').innerText = `${Math.floor(total).toLocaleString()} 원`;
-            document.getElementById('recPax').innerText = `${paxCount} 명`;
-
-            let perPerson = Math.ceil((total / paxCount) / 10) * 10;
-            document.getElementById('recPerPerson').innerText = `${perPerson.toLocaleString()} 원`;
-
-            document.getElementById('receiptModal').style.display = 'flex';
-        }
-
-        function handleReset(fromModal) {
-            const total = meterFare + tollCost;
-            if (!fromModal && total > 0) {
-                if (!confirm("현재 기록된 요금을 0원으로 초기화할까요?")) return;
-            }
-            playResetSound();
-
-            if (isDriving) {
-                isDriving = false;
-                clearInterval(simTimer);
-                clearInterval(timerInterval);
-                if (watchId) navigator.geolocation.clearWatch(watchId);
-                releaseWakeLock();
-            }
-
-            meterFare = 0;
-            tollCost = 0;
-            distanceKm = 0;
-            currentSpeed = 0;
-            waitingSeconds = 0;
-            distanceAfterBase = 0;
-            tripSeconds = 0;
-            isSurcharge = false;
-            paxCount = 1;
-            horseX = -40;
-
-            updateTimerText();
-
-            const btnRun = document.getElementById('btnRun');
-            btnRun.innerText = "주 행";
-            btnRun.classList.remove('driving');
-
-            document.getElementById('btnSurcharge').classList.remove('active');
-            document.getElementById('lampSurcharge').className = "lamp";
-
-            document.getElementById('txtPaxCount').innerText = paxCount;
-            document.getElementById('btnPax').innerText = `인원 (${paxCount}명)`;
-
-            const lampStatus = document.getElementById('lampStatus');
-            lampStatus.innerText = "빈 차";
-            lampStatus.className = "lamp active-green";
-
-            document.getElementById('taxiRoofLamp').className = "taxi-roof-lamp lamp-vacant";
-            document.getElementById('waitingBadge').className = "waiting-badge";
-            document.getElementById('waitingBadge').innerText = "🛑 신호대기: 0s";
-
-            document.getElementById('horseGraphic').style.left = '-40px';
-            document.getElementById('receiptModal').style.display = 'none';
-
-            renderUI();
-        }
-
-        function closeModal() {
-            playBtnSound();
-            document.getElementById('receiptModal').style.display = 'none';
-        }
-
-        function copyReceiptText() {
-            const total = meterFare + tollCost;
-            let perPerson = Math.ceil((total / paxCount) / 10) * 10;
-            const bankAcc = document.getElementById('cfgBankAccount').value.trim();
-            const bankText = bankAcc ? `\n💸 입금 계좌: ${bankAcc}` : '';
-
-            const text = `🚕 [N-METER 택시 정산]\n` +
-                         `━━━━━━━━━━━━━━━\n` +
-                         `⏱️ 운행 시간: ${document.getElementById('timerText').innerText}\n` +
-                         `📍 이동 거리: ${distanceKm.toFixed(1)} km\n` +
-                         `📟 미터기 요금: ${Math.floor(meterFare).toLocaleString()}원\n` +
-                         `🛣️ 통행료(톨비): ${tollCost.toLocaleString()}원\n` +
-                         `💰 총 합계: ${Math.floor(total).toLocaleString()}원\n` +
-                         `👥 탑승 인원: ${paxCount}명\n` +
-                         `━━━━━━━━━━━━━━━\n` +
-                         `👉 1인당 보낼 금액: ${perPerson.toLocaleString()}원${bankText}\n\n` +
-                         `운전하느라 고생한 기사님께 입금 부탁드립니다! 🚕💨`;
-
-            navigator.clipboard.writeText(text).then(() => {
-                alert("카카오톡 정산 문구가 복사되었습니다! 단톡방에 붙여넣으세요.");
-            });
-        }
-    </script>
+    // 앱 로드 시 이전 주행 상태 자동 복원
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAndRestoreState();
+      updateUI();
+    });
+  </script>
 </body>
 </html>
