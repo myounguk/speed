@@ -192,7 +192,6 @@
         .lamp.active-red { background: #2f080c; color: var(--led-red); }
         .lamp.active-amber { background: #2f2105; color: var(--led-amber); }
 
-        /* 다이나믹 상태 배지 (신호대기 / 터널모드) */
         .dynamic-badge {
             font-size: 10px;
             color: #555;
@@ -471,8 +470,9 @@
         .btn-modal-reset { background: #222; color: #fff; border: none; padding: 9px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
         .btn-close { background: #e5e5e5; color: #333; border: none; padding: 9px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
 
-        /* 미니창(PiP) 렌더링용 숨김 요소 */
-        #pipCanvas, #pipVideo { display: none; }
+        /* PiP 캔버스 및 비디오 엔진 (화면에 안보임) */
+        #pipCanvas { display: none; }
+        #pipVideo { display: none; }
     </style>
 </head>
 <body>
@@ -484,7 +484,7 @@
             <div class="timer-bar">
                 <span class="timer-display">경과시간 <b id="timerText">00:00:00</b></span>
                 <div class="mode-toggle-group">
-                    <button class="mode-toggle pip-btn" id="btnPip" onclick="togglePip()">🔲 미니창</button>
+                    <button class="mode-toggle pip-btn" id="btnPip" onclick="togglePip(true)">🔲 미니창</button>
                     <button class="mode-toggle gps-active" id="btnMode" onclick="toggleGPSMode()">🛰️ GPS: ON</button>
                 </div>
             </div>
@@ -503,7 +503,6 @@
                         <span class="lamp active-green" id="lampStatus">빈 차</span>
                         <span class="lamp" id="lampSurcharge">할 증</span>
                     </div>
-                    <!-- 신호대기 or 터널모드 동적 표시 배지 -->
                     <span class="dynamic-badge" id="dynamicBadge">🛑 대기 중</span>
                 </div>
 
@@ -603,9 +602,9 @@
         </div>
     </div>
 
-    <!-- 미니창(PiP) 구동용 캔버스 & 비디오 (화면에 표시 안 됨) -->
+    <!-- ⭐ 자동 PiP(Auto Picture-in-Picture) 지원 비디오 요소 -->
     <canvas id="pipCanvas" width="480" height="260"></canvas>
-    <video id="pipVideo" autoplay muted playsinline></video>
+    <video id="pipVideo" autoplay muted playsinline autopictureinpicture></video>
 
     <script>
         /* === PWA 설치 등록 === */
@@ -680,7 +679,7 @@
         let waitingSeconds = 0;
         let distanceAfterBase = 0;
 
-        /* ⭐ 터널 추측항법(Dead Reckoning) 변수 */
+        /* 터널 추측항법 변수 */
         let lastKnownSpeed = 0;
         let lastGPSUpdateTime = 0;
         let isTunnelMode = false;
@@ -693,7 +692,7 @@
         let watchId = null;
         let wakeLock = null;
 
-        /* ⭐ 지도앱 전환 시 튕김 방지 백업 저장 */
+        /* 지도앱 전환 시 튕김 방지 백업 저장 */
         const STORAGE_KEY = 'nmeter_active_save_v1';
         function saveTripState() {
             if (!isDriving && meterFare === 0) {
@@ -733,7 +732,7 @@
                 renderUI();
 
                 if (d.isDriving) {
-                    handleRun(); // 주행 중 꺼졌던 경우 즉시 이어서 주행 재가동
+                    handleRun();
                 }
             } catch(e){}
         }
@@ -755,7 +754,7 @@
                 String(now.getHours()).padStart(2,'0') + ":" + String(now.getMinutes()).padStart(2,'0');
         }, 1000);
 
-        /* ⭐ 화면 꺼짐 방지(Wake Lock) 유지 */
+        /* 화면 꺼짐 방지(Wake Lock) 유지 */
         async function requestWakeLock() {
             try {
                 if ('wakeLock' in navigator) {
@@ -768,11 +767,6 @@
                 wakeLock.release().then(() => wakeLock = null);
             }
         }
-        document.addEventListener('visibilitychange', async () => {
-            if (isDriving && document.visibilityState === 'visible') {
-                await requestWakeLock();
-            }
-        });
 
         function toggleGPSMode() {
             playBtnSound();
@@ -807,17 +801,18 @@
                 requestWakeLock();
                 saveTripState();
 
+                // ⭐ [핵심] 주행 시작과 동시에 백그라운드 자동 PiP(미니창) 엔진 준비
+                prepareAutoPipEngine();
+
                 lastGPSUpdateTime = Date.now();
                 isTunnelMode = false;
 
-                // 1초 단위 타이머
                 timerInterval = setInterval(() => {
                     tripSeconds++;
                     updateTimerText();
 
                     const now = Date.now();
 
-                    // 터널 감지
                     if (useRealGPS && (now - lastGPSUpdateTime > 3500) && lastKnownSpeed >= 20) {
                         isTunnelMode = true;
                         currentSpeed = lastKnownSpeed;
@@ -941,7 +936,6 @@
             renderUI();
         }
 
-        /* ⭐ GPS 수신 및 터널 탈출 자동 복구 */
         function startGPSTracking() {
             if (!navigator.geolocation) {
                 alert("GPS 미지원 브라우저입니다.");
@@ -1117,7 +1111,7 @@
         }
 
         /* ========================================================
-           ⭐ 내비게이션 위 작은 창(PiP 플로팅 창) 엔진
+           ⭐ 스마트 자동 미니창(Auto PiP) 엔진
            ======================================================== */
         const pipCanvas = document.getElementById('pipCanvas');
         const pipCtx = pipCanvas.getContext('2d');
@@ -1125,27 +1119,22 @@
         let pipStream = null;
 
         function drawPipCanvas() {
-            // 원본 계기판과 동일한 다크 그린 배경
             pipCtx.fillStyle = '#040805';
             pipCtx.fillRect(0, 0, 480, 260);
 
-            // 테두리
             pipCtx.strokeStyle = '#112415';
             pipCtx.lineWidth = 6;
             pipCtx.strokeRect(3, 3, 474, 254);
 
-            // 상단 레이블
             pipCtx.fillStyle = '#727a85';
             pipCtx.font = 'bold 18px Chakra Petch, sans-serif';
             pipCtx.textAlign = 'left';
             pipCtx.fillText('N-METER CARPOOL', 18, 32);
 
-            // 상태 텍스트
             pipCtx.textAlign = 'right';
             pipCtx.fillStyle = isDriving ? '#22ff77' : '#ffaa00';
             pipCtx.fillText(isDriving ? '● 주행중' : '● 대기중', 462, 32);
 
-            // 메인 총 요금 (선명한 녹색 LED)
             const total = meterFare + tollCost;
             pipCtx.fillStyle = '#22aa55';
             pipCtx.font = '16px Chakra Petch, sans-serif';
@@ -1157,7 +1146,6 @@
             pipCtx.textAlign = 'right';
             pipCtx.fillText(Math.floor(total).toLocaleString() + '원', 462, 95);
 
-            // 구분선
             pipCtx.strokeStyle = '#112818';
             pipCtx.lineWidth = 1;
             pipCtx.setLineDash([4, 4]);
@@ -1167,7 +1155,6 @@
             pipCtx.stroke();
             pipCtx.setLineDash([]);
 
-            // 1인당 요금 (주황색 LED)
             let perPerson = total > 0 ? Math.ceil((total / paxCount) / 10) * 10 : 0;
             pipCtx.fillStyle = '#aa8822';
             pipCtx.font = '16px Chakra Petch, sans-serif';
@@ -1179,7 +1166,6 @@
             pipCtx.textAlign = 'right';
             pipCtx.fillText(perPerson.toLocaleString() + '원', 462, 165);
 
-            // 하단 정보 (거리, 속도, 시간)
             pipCtx.fillStyle = '#66bb88';
             pipCtx.font = 'bold 19px Chakra Petch, monospace';
             pipCtx.textAlign = 'left';
@@ -1189,31 +1175,57 @@
             pipCtx.fillText(document.getElementById('timerText').innerText, 462, 225);
         }
 
-        async function togglePip() {
-            playBtnSound();
+        // 주행 버튼 클릭 시 자동 PiP를 위해 비디오 스트림을 사전 가동
+        async function prepareAutoPipEngine() {
             try {
-                if (document.pictureInPictureElement) {
-                    await document.exitPictureInPicture();
-                    return;
-                }
-                if (!document.pictureInPictureEnabled) {
-                    alert('이 브라우저는 작은 창(PiP)을 지원하지 않습니다.\n갤럭시 하단 [|||] -> N-METER 아이콘 -> [팝업 화면으로 열기]를 사용해주세요!');
-                    return;
-                }
-
                 drawPipCanvas();
                 if (!pipStream) {
                     pipStream = pipCanvas.captureStream(10);
                     pipVideo.srcObject = pipStream;
-                    await pipVideo.play();
                 }
+                pipVideo.autoPictureInPicture = true; // ⭐ 브라우저에게 '홈으로 나갈 때 자동 전환' 요청
+                await pipVideo.play();
+            } catch (e) {}
+        }
+
+        async function togglePip(userTriggered = false) {
+            if (userTriggered) playBtnSound();
+            try {
+                if (document.pictureInPictureElement) {
+                    if (userTriggered) await document.exitPictureInPicture();
+                    return;
+                }
+                if (!document.pictureInPictureEnabled) {
+                    if (userTriggered) {
+                        alert('갤럭시 화면 하단 [|||] 버튼 -> N-METER 상단 아이콘 터치 -> [팝업 화면으로 열기]를 눌러보세요!');
+                    }
+                    return;
+                }
+
+                await prepareAutoPipEngine();
                 await pipVideo.requestPictureInPicture();
             } catch (err) {
-                alert('내비와 동시에 띄우시려면,\n갤럭시 화면 하단 [|||] 버튼 -> N-METER 상단 원형 아이콘 터치 -> [팝업 화면으로 열기]를 눌러보세요!');
+                if (userTriggered) {
+                    alert('내비와 동시에 쓰시려면,\n갤럭시 화면 하단 [|||] 버튼 -> N-METER 상단 아이콘 터치 -> [팝업 화면으로 열기]를 추천합니다!');
+                }
             }
         }
 
-        // 앱 시작 시 이전 주행 데이터 복원
+        // ⭐ 사용자가 지도 앱을 켜거나 홈으로 나갈 때 자동 미니창 진입 시도
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'hidden' && isDriving) {
+                // 사용자가 화면을 벗어날 때 자동 PiP 트리거
+                try {
+                    if (!document.pictureInPictureElement && pipVideo.readyState >= 2) {
+                        await pipVideo.requestPictureInPicture();
+                    }
+                } catch(e) {}
+            } else if (document.visibilityState === 'visible' && isDriving) {
+                await requestWakeLock();
+            }
+        });
+
+        // 앱 시작 시 이전 데이터 복원
         window.addEventListener('DOMContentLoaded', () => {
             restoreTripState();
         });
