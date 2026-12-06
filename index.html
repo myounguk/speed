@@ -147,7 +147,7 @@
             min-height: 200px;
         }
 
-        /* Horse Runner Box */
+        /* Horse Track & Animations */
         .horse-track {
             height: 28px;
             background: #080d08;
@@ -160,10 +160,36 @@
         .horse {
             position: absolute;
             left: 0%;
-            top: 4px;
-            font-size: 16px;
+            top: 2px;
+            display: flex;
+            align-items: center;
             line-height: 1;
             transition: left 0.1s linear;
+        }
+
+        /* 뒤로 뿜어지는 흙먼지 */
+        .horse-dust {
+            font-size: 13px;
+            margin-right: 1px;
+            opacity: 0.85;
+        }
+
+        /* 말을 오른쪽으로 전진하게 반전 */
+        .horse-body {
+            font-size: 16px;
+            display: inline-block;
+            transform: scaleX(-1);
+            transform-origin: center;
+        }
+
+        /* 달릴 때 다그닥다그닥 뛰는 모션 */
+        .running .horse-body {
+            animation: gallop 0.25s infinite alternate ease-in-out;
+        }
+
+        @keyframes gallop {
+            0% { transform: scaleX(-1) translateY(0); }
+            100% { transform: scaleX(-1) translateY(-3px); }
         }
 
         .dead-reckoning-tag {
@@ -528,9 +554,12 @@
 
         <!-- Digital LED Display Unit -->
         <div class="display-cluster">
-            <!-- Running Horse Track -->
+            <!-- Running Horse Track: 흙먼지와 오른쪽을 향해 달리는 말 -->
             <div class="horse-track">
-                <div class="horse" id="horseRunner">🏇💨</div>
+                <div class="horse" id="horseRunner">
+                    <span class="horse-dust">💨</span>
+                    <span class="horse-body">🏇</span>
+                </div>
                 <div class="dead-reckoning-tag" id="drTag">TUNNEL DR</div>
             </div>
 
@@ -615,7 +644,7 @@
 
         <!-- Account Info & Share -->
         <div class="account-box">
-            <input type="text" class="account-input" id="bankInput" placeholder="정산받을 계좌번호 (카카오 3333-04-2190404 스포츠산업연구소)">
+            <input type="text" class="account-input" id="bankInput" placeholder="정산받을 계좌번호 (예: 카카오 3333-xx...)">
             <button class="btn-share" id="btnShare">카톡 정산</button>
         </div>
 
@@ -726,7 +755,7 @@
                 waitingSeconds = d.waitingSeconds || 0;
                 distanceAfterBase = d.distanceAfterBase || 0;
 
-                // 백그라운드 전환 시간 완벽 보정
+                // 백그라운드 전환 시간 보정
                 if (isDriving && d.savedTimestamp) {
                     const diffSec = Math.floor((Date.now() - d.savedTimestamp) / 1000);
                     if (diffSec > 0 && diffSec < 7200) {
@@ -808,7 +837,7 @@
                 }
             }
 
-            // 정차 시 GPS 튐 방지 (< 4 km/h)
+            // 정차 시 GPS 튐 필터 (< 4 km/h)
             if (speedKmh < 4) {
                 speedKmh = 0;
             }
@@ -852,7 +881,7 @@
         }
 
         /* ========================================================
-           UI UPDATE & HORSE ANIMATION
+           UI UPDATE & HORSE ANIMATION (정방향 전진 달리기)
         ======================================================== */
         function updateUI() {
             const totalFare = meterFare + tollCost;
@@ -874,14 +903,16 @@
             badgeSurcharge.classList.toggle('active', isSurcharge);
             btnSur.classList.toggle('active', isSurcharge);
 
-            // 말 달리기 진행률
+            // 말 달리기 진행도 및 다그닥 모션
             if (isDriving) {
+                horseRunner.classList.add('running');
                 const totalM = distanceKm * 1000;
                 let stepM = totalM <= BASE_DISTANCE_M ? (totalM % 100) : (distanceAfterBase % DIST_UNIT_M);
                 let targetM = totalM <= BASE_DISTANCE_M ? 100 : DIST_UNIT_M;
-                let progressPct = (stepM / targetM) * 88;
+                let progressPct = (stepM / targetM) * 85;
                 horseRunner.style.left = `${progressPct.toFixed(1)}%`;
             } else {
+                horseRunner.classList.remove('running');
                 horseRunner.style.left = '0%';
             }
 
@@ -1044,7 +1075,7 @@
             }
         }
 
-        /* Event Listeners - 권한 오류 유발 코드 완전 제거 완료 */
+        /* Event Listeners */
         btnRun.addEventListener('click', () => startDriving());
         btnSur.addEventListener('click', toggleSurcharge);
         badgeSurcharge.addEventListener('click', toggleSurcharge);
@@ -1065,7 +1096,7 @@
             localStorage.setItem(BANK_KEY, e.target.value);
         });
 
-        // Background Sync (다른 앱 다녀와도 요금 누락 없이 즉시 동기화)
+        // Background Sync (다른 앱 전환 후 복귀 시 요금 자동 누적)
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
                 restoreState();
