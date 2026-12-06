@@ -44,31 +44,42 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        body {
+        html, body {
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
             background-color: var(--bg-color);
-            color: #ffffff;
+            overflow: hidden;
             font-family: 'Noto Sans KR', sans-serif;
-            min-height: 100vh;
+            color: #ffffff;
             display: flex;
-            flex-direction: column;
-            align-items: center;
             justify-content: center;
-            padding: 12px;
-            overflow-x: hidden;
+            align-items: center;
         }
 
+        /* 꽉 찬 화면을 위한 반응형 컨테이너 */
         .meter-container {
             width: 100%;
-            max-width: 440px;
+            max-width: 480px;
+            height: 100%;
+            height: 100dvh;
             background: linear-gradient(180deg, #1f2327 0%, #111215 100%);
-            border: 4px solid var(--meter-border);
-            border-radius: 20px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.9), inset 0 2px 4px rgba(255,255,255,0.1);
-            padding: 16px;
+            border: 2px solid var(--meter-border);
+            padding: calc(env(safe-area-inset-top, 10px) + 6px) 14px calc(env(safe-area-inset-bottom, 10px) + 8px) 14px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
-            position: relative;
+            justify-content: space-between;
+            gap: 8px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.9);
+        }
+
+        @media (min-width: 500px) {
+            .meter-container {
+                height: 96vh;
+                max-height: 840px;
+                border-radius: 24px;
+                border-width: 4px;
+            }
         }
 
         /* Top Roof Light & Controls */
@@ -80,6 +91,7 @@
             padding: 8px 12px;
             border-radius: 12px;
             border: 1px solid #222;
+            flex-shrink: 0;
         }
 
         .taxi-cap {
@@ -89,7 +101,7 @@
             font-weight: 700;
             font-size: 13px;
             letter-spacing: 2px;
-            padding: 4px 10px;
+            padding: 5px 12px;
             border-radius: 6px;
             border: 1px solid #333;
             transition: all 0.3s;
@@ -111,7 +123,7 @@
             background: #1f2228;
             color: #aaa;
             border: 1px solid #3a3f4a;
-            padding: 4px 8px;
+            padding: 5px 10px;
             border-radius: 6px;
             font-size: 11px;
             font-weight: bold;
@@ -126,29 +138,23 @@
             color: #fff;
         }
 
-        .btn-pip-active {
-            background: #ffaa00 !important;
-            color: #000 !important;
-            box-shadow: 0 0 10px rgba(255,170,0,0.5);
-            border-color: #ffcc44 !important;
-        }
-
         /* LED Display Cluster */
         .display-cluster {
             background: #000000;
             border: 3px solid #0d0f12;
-            border-radius: 12px;
-            padding: 12px;
+            border-radius: 14px;
+            padding: 12px 14px;
             box-shadow: inset 0 0 20px rgba(0,0,0,0.95);
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            position: relative;
+            justify-content: space-between;
+            flex: 1.1;
+            min-height: 190px;
         }
 
-        /* Horse Runner Box */
+        /* Horse Track */
         .horse-track {
-            height: 24px;
+            height: 26px;
             background: #080d08;
             border-bottom: 1px dashed #1a331a;
             position: relative;
@@ -159,8 +165,8 @@
         .horse {
             position: absolute;
             left: 0%;
-            top: 2px;
-            font-size: 14px;
+            top: 3px;
+            font-size: 15px;
             line-height: 1;
             transition: left 0.1s linear;
         }
@@ -168,7 +174,7 @@
         .dead-reckoning-tag {
             position: absolute;
             right: 6px;
-            top: 4px;
+            top: 5px;
             font-size: 9px;
             font-weight: bold;
             color: var(--led-amber);
@@ -181,27 +187,27 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
-            padding: 2px 4px;
+            padding: 4px 0;
         }
 
         .fare-label-box {
             display: flex;
             flex-direction: column;
+            gap: 2px;
         }
 
         .fare-label {
-            font-size: 11px;
+            font-size: 12px;
             color: #557755;
             font-weight: bold;
             letter-spacing: 1px;
         }
 
         .split-label {
-            font-size: 13px;
+            font-size: 14px;
             color: var(--led-green);
             font-weight: 700;
             text-shadow: 0 0 8px var(--led-green-glow);
-            margin-top: 2px;
         }
 
         .fare-num-wrapper {
@@ -212,7 +218,7 @@
 
         .fare-val {
             font-family: 'Chakra Petch', monospace;
-            font-size: 42px;
+            font-size: clamp(42px, 11vw, 54px);
             font-weight: 700;
             color: var(--led-green);
             text-shadow: 0 0 15px var(--led-green-glow);
@@ -221,7 +227,7 @@
         }
 
         .fare-unit {
-            font-size: 14px;
+            font-size: 16px;
             color: var(--led-green);
             font-weight: bold;
         }
@@ -252,7 +258,7 @@
 
         .sub-val {
             font-family: 'Chakra Petch', monospace;
-            font-size: 18px;
+            font-size: 19px;
             font-weight: 700;
             color: var(--led-amber);
             text-shadow: 0 0 8px var(--led-amber-glow);
@@ -270,13 +276,14 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
+            flex-shrink: 0;
         }
 
         .strip-card {
             background: #121417;
             border: 1px solid #282c34;
             border-radius: 10px;
-            padding: 8px 10px;
+            padding: 8px 12px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -295,13 +302,13 @@
         }
 
         .btn-step {
-            width: 26px;
-            height: 26px;
+            width: 28px;
+            height: 28px;
             background: #252a32;
             border: 1px solid #3c424e;
             color: #fff;
             border-radius: 6px;
-            font-size: 14px;
+            font-size: 15px;
             font-weight: bold;
             display: flex;
             align-items: center;
@@ -315,10 +322,10 @@
 
         .pax-num {
             font-family: 'Chakra Petch', sans-serif;
-            font-size: 16px;
+            font-size: 17px;
             font-weight: bold;
             color: var(--taxi-yellow);
-            min-width: 14px;
+            min-width: 16px;
             text-align: center;
         }
 
@@ -326,7 +333,7 @@
             background: #1c2026;
             color: #666;
             border: 1px solid #2d333e;
-            padding: 4px 8px;
+            padding: 5px 10px;
             border-radius: 6px;
             font-size: 11px;
             font-weight: bold;
@@ -346,10 +353,11 @@
             background: #121417;
             border: 1px solid #282c34;
             border-radius: 10px;
-            padding: 8px 10px;
+            padding: 8px 12px;
             display: flex;
             flex-direction: column;
             gap: 6px;
+            flex-shrink: 0;
         }
 
         .toll-head {
@@ -366,7 +374,7 @@
 
         .toll-val {
             font-family: 'Chakra Petch', monospace;
-            font-size: 14px;
+            font-size: 15px;
             font-weight: bold;
             color: var(--led-amber);
         }
@@ -374,15 +382,15 @@
         .toll-btn-group {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr 1fr;
-            gap: 4px;
+            gap: 5px;
         }
 
         .btn-toll {
             background: #1c2026;
             border: 1px solid #333a46;
             color: #ccc;
-            font-size: 11px;
-            padding: 6px 0;
+            font-size: 12px;
+            padding: 7px 0;
             border-radius: 6px;
             font-weight: bold;
             cursor: pointer;
@@ -398,11 +406,11 @@
             display: grid;
             grid-template-columns: 1fr 1fr 1fr 1fr;
             gap: 8px;
-            margin-top: 2px;
+            flex-shrink: 0;
         }
 
         .btn-taxi {
-            height: 52px;
+            height: clamp(50px, 7.5vh, 60px);
             border-radius: 10px;
             border: none;
             display: flex;
@@ -421,7 +429,7 @@
         }
 
         .btn-taxi .btn-kr {
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 900;
         }
 
@@ -453,6 +461,7 @@
             display: flex;
             gap: 6px;
             align-items: center;
+            flex-shrink: 0;
         }
 
         .account-input {
@@ -461,7 +470,7 @@
             border: 1px solid #333;
             border-radius: 6px;
             color: #fff;
-            padding: 6px 10px;
+            padding: 7px 10px;
             font-size: 11px;
             outline: none;
         }
@@ -474,22 +483,23 @@
             background: #fee500;
             color: #191919;
             font-weight: 900;
-            font-size: 11px;
+            font-size: 12px;
             border: none;
-            padding: 6px 12px;
+            padding: 7px 12px;
             border-radius: 6px;
             cursor: pointer;
             white-space: nowrap;
         }
 
-        /* GPS Status Bar */
+        /* Status Bar */
         .status-bar {
             display: flex;
             justify-content: space-between;
             align-items: center;
             font-size: 10px;
             color: #555;
-            padding: 0 4px;
+            padding: 0 2px;
+            flex-shrink: 0;
         }
 
         .gps-indicator {
@@ -508,13 +518,6 @@
         .gps-dot.green { background: #22ff77; box-shadow: 0 0 6px #22ff77; }
         .gps-dot.amber { background: #ffaa00; box-shadow: 0 0 6px #ffaa00; }
         .gps-dot.red { background: #ff3344; box-shadow: 0 0 6px #ff3344; }
-
-        /* Hidden Canvas & Video for Realtime PiP Rendering */
-        #pipCanvas, #pipVideo {
-            display: none;
-            position: absolute;
-            left: -9999px;
-        }
     </style>
 </head>
 <body>
@@ -524,9 +527,6 @@
         <div class="roof-bar">
             <div class="taxi-cap" id="roofCap">TAXI 빈차</div>
             <div class="top-btn-group">
-                <button class="btn-mini" id="btnPip" title="네비 화면 위에 소형창으로 띄우기">
-                    <span>📺</span> 소형창(PiP)
-                </button>
                 <button class="btn-mini" id="btnWake">
                     <span id="wakeDot">🔒</span> 화면유지
                 </button>
@@ -535,7 +535,7 @@
 
         <!-- Digital LED Display Unit -->
         <div class="display-cluster">
-            <!-- Running Horse Track -->
+            <!-- Horse Track -->
             <div class="horse-track">
                 <div class="horse" id="horseRunner">🏇💨</div>
                 <div class="dead-reckoning-tag" id="drTag">TUNNEL DR</div>
@@ -636,13 +636,9 @@
         </div>
     </div>
 
-    <!-- Hidden Offscreen Canvas & Video for Realtime PiP Rendering -->
-    <canvas id="pipCanvas" width="480" height="270"></canvas>
-    <video id="pipVideo" muted playsinline></video>
-
     <script>
         /* ========================================================
-           STANDARD SEOUL TAXI TARIFF CONSTANTS
+           SEOUL TAXI TARIFF CONSTANTS
            - Base: 4,800 KRW / 1.6 km
            - Distance: 100 KRW / 131 m (> 15 km/h)
            - Time: 100 KRW / 30 sec (<= 15 km/h)
@@ -695,22 +691,14 @@
         const paxCountText = document.getElementById('paxCountText');
         const badgeSurcharge = document.getElementById('badgeSurcharge');
         const bankInput = document.getElementById('bankInput');
-        const btnPip = document.getElementById('btnPip');
 
         const btnRun = document.getElementById('btnRun');
         const btnSur = document.getElementById('btnSur');
         const btnPay = document.getElementById('btnPay');
         const btnEmpty = document.getElementById('btnEmpty');
 
-        /* PiP Elements */
-        const pipCanvas = document.getElementById('pipCanvas');
-        const pipCtx = pipCanvas.getContext('2d');
-        const pipVideo = document.getElementById('pipVideo');
-        let pipStream = null;
-        let pipRenderInterval = null;
-
         /* ========================================================
-           STATE PERSISTENCE (Universal Android + iOS Sync)
+           STATE PERSISTENCE (앱 전환 시 요금 리셋 방지 엔진)
         ======================================================== */
         function saveState() {
             const data = {
@@ -745,7 +733,7 @@
                 waitingSeconds = d.waitingSeconds || 0;
                 distanceAfterBase = d.distanceAfterBase || 0;
 
-                // Time difference recovery
+                // 백그라운드 경과 시간 자동 보정
                 if (isDriving && d.savedTimestamp) {
                     const diffSec = Math.floor((Date.now() - d.savedTimestamp) / 1000);
                     if (diffSec > 0 && diffSec < 7200) {
@@ -827,7 +815,7 @@
                 }
             }
 
-            // Stationary Jitter Filter (< 4 km/h)
+            // 정차 시 GPS 튐 방지 (< 4 km/h)
             if (speedKmh < 4) {
                 speedKmh = 0;
             }
@@ -893,7 +881,7 @@
             badgeSurcharge.classList.toggle('active', isSurcharge);
             btnSur.classList.toggle('active', isSurcharge);
 
-            // Horse Runner Progression
+            // 말 달리기 진행도
             if (isDriving) {
                 const totalM = distanceKm * 1000;
                 let stepM = totalM <= BASE_DISTANCE_M ? (totalM % 100) : (distanceAfterBase % DIST_UNIT_M);
@@ -906,119 +894,6 @@
 
             saveState();
         }
-
-        /* ========================================================
-           PICTURE-IN-PICTURE (소형창 실시간 HUD 렌더러)
-        ======================================================== */
-        function renderPipHud() {
-            // Background
-            pipCtx.fillStyle = '#080a0d';
-            pipCtx.fillRect(0, 0, pipCanvas.width, pipCanvas.height);
-
-            // Border
-            pipCtx.strokeStyle = '#222830';
-            pipCtx.lineWidth = 4;
-            pipCtx.strokeRect(2, 2, pipCanvas.width - 4, pipCanvas.height - 4);
-
-            // Top Status Bar
-            pipCtx.fillStyle = '#ffaa00';
-            pipCtx.font = 'bold 16px "Chakra Petch", sans-serif';
-            pipCtx.fillText('TAXI N-METER', 20, 28);
-
-            pipCtx.fillStyle = isSurcharge ? '#ff3344' : '#22ff77';
-            pipCtx.font = 'bold 14px "Noto Sans KR", sans-serif';
-            pipCtx.fillText(isSurcharge ? '[할증+20%]' : '[주간주행]', 180, 28);
-
-            pipCtx.fillStyle = '#aaaaaa';
-            pipCtx.font = '14px "Noto Sans KR", sans-serif';
-            pipCtx.fillText(`인원: ${paxCount}명`, 380, 28);
-
-            // Total Fare Display
-            const totalFare = meterFare + tollCost;
-            pipCtx.fillStyle = '#22ff77';
-            pipCtx.font = 'bold 54px "Chakra Petch", monospace';
-            pipCtx.fillText(`${totalFare.toLocaleString()}원`, 20, 95);
-
-            // Split Fare Info
-            const perPax = Math.ceil(totalFare / paxCount / 100) * 100;
-            pipCtx.fillStyle = '#aaffcc';
-            pipCtx.font = 'bold 20px "Noto Sans KR", sans-serif';
-            pipCtx.fillText(paxCount > 1 ? `1인당 ${perPax.toLocaleString()}원` : '1인 탑승', 20, 132);
-
-            // Distance, Speed, Time Bar
-            pipCtx.fillStyle = '#14181f';
-            pipCtx.fillRect(16, 150, pipCanvas.width - 32, 60);
-
-            pipCtx.fillStyle = '#ffaa00';
-            pipCtx.font = 'bold 22px "Chakra Petch", monospace';
-            pipCtx.fillText(`${distanceKm.toFixed(1)} km`, 30, 188);
-
-            pipCtx.fillStyle = '#ffaa00';
-            pipCtx.fillText(`${isDriving ? currentSpeedKm : 0} km/h`, 180, 188);
-
-            const mm = String(Math.floor(tripSeconds / 60)).padStart(2, '0');
-            const ss = String(tripSeconds % 60).padStart(2, '0');
-            pipCtx.fillStyle = '#ffffff';
-            pipCtx.fillText(`${mm}:${ss}`, 360, 188);
-
-            // Labels
-            pipCtx.fillStyle = '#667788';
-            pipCtx.font = '11px "Noto Sans KR", sans-serif';
-            pipCtx.fillText('주행거리', 30, 168);
-            pipCtx.fillText('현재속도', 180, 168);
-            pipCtx.fillText('주행시간', 360, 168);
-
-            // Runner line
-            const totalM = distanceKm * 1000;
-            let stepM = totalM <= BASE_DISTANCE_M ? (totalM % 100) : (distanceAfterBase % DIST_UNIT_M);
-            let targetM = totalM <= BASE_DISTANCE_M ? 100 : DIST_UNIT_M;
-            let progress = stepM / targetM;
-
-            pipCtx.fillStyle = '#223322';
-            pipCtx.fillRect(16, 226, pipCanvas.width - 32, 18);
-            pipCtx.fillStyle = '#22ff77';
-            pipCtx.fillRect(16, 226, (pipCanvas.width - 32) * progress, 18);
-
-            pipCtx.font = '14px sans-serif';
-            pipCtx.fillText('🏇💨', 16 + Math.min(420, (pipCanvas.width - 60) * progress), 241);
-        }
-
-        async function togglePictureInPicture() {
-            try {
-                if (document.pictureInPictureElement) {
-                    await document.exitPictureInPicture();
-                    btnPip.classList.remove('btn-pip-active');
-                    return;
-                }
-
-                renderPipHud();
-
-                if (!pipStream) {
-                    pipStream = pipCanvas.captureStream(15);
-                    pipVideo.srcObject = pipStream;
-                }
-
-                await pipVideo.play();
-                await pipVideo.requestPictureInPicture();
-
-                btnPip.classList.add('btn-pip-active');
-
-                if (!pipRenderInterval) {
-                    pipRenderInterval = setInterval(renderPipHud, 100);
-                }
-            } catch (err) {
-                console.warn("PiP Error:", err);
-                alert("소형창(PiP)을 실행하려면 브라우저 권한이 필요합니다. [주행] 시작 후 다시 눌러주세요.");
-            }
-        }
-
-        pipVideo.addEventListener('leavepictureinpicture', () => {
-            btnPip.classList.remove('btn-pip-active');
-            if (pipRenderInterval) {
-                clearInterval(pipRenderInterval);
-                pipRenderInterval = null;
-            }
-        });
 
         /* ========================================================
            DRIVE CONTROLS
@@ -1176,14 +1051,8 @@
             }
         }
 
-        /* Event Listeners */
-        btnRun.addEventListener('click', () => {
-            startDriving();
-            // Automatically prompt PiP HUD if supported
-            if (!document.pictureInPictureElement) {
-                togglePictureInPicture();
-            }
-        });
+        /* Event Listeners - 오류 유발 자동 PiP 호출 제거 완료 */
+        btnRun.addEventListener('click', () => startDriving());
         btnSur.addEventListener('click', toggleSurcharge);
         badgeSurcharge.addEventListener('click', toggleSurcharge);
         btnPay.addEventListener('click', () => stopDriving(true));
@@ -1196,7 +1065,6 @@
             if (paxCount > 1) { paxCount--; updateUI(); }
         });
 
-        btnPip.addEventListener('click', togglePictureInPicture);
         document.getElementById('btnWake').addEventListener('click', acquireWakeLock);
         document.getElementById('btnShare').addEventListener('click', shareReceipt);
 
@@ -1204,7 +1072,7 @@
             localStorage.setItem(BANK_KEY, e.target.value);
         });
 
-        // Visibility Background Sync
+        // Background Sync (다른 앱 전환 후 복귀 시 요금 자동 복구)
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
                 restoreState();
