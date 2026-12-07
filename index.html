@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>N-METER | 택시 N빵 미터기</title>
     
-    <!-- PWA Settings -->
+    <!-- PWA & iPhone Home Screen App Icon (logo.png) -->
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="apple-touch-icon" href="logo.png">
+    <link rel="apple-touch-icon-precomposed" href="logo.png">
+    
     <meta name="theme-color" content="#08090a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="N-METER">
-    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2554/2554978.png">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -167,14 +170,12 @@
             transition: left 0.1s linear;
         }
 
-        /* 뒤로 뿜어지는 흙먼지 */
         .horse-dust {
             font-size: 13px;
             margin-right: 1px;
             opacity: 0.85;
         }
 
-        /* 말을 오른쪽으로 전진하게 반전 */
         .horse-body {
             font-size: 16px;
             display: inline-block;
@@ -182,7 +183,6 @@
             transform-origin: center;
         }
 
-        /* 달릴 때 다그닥다그닥 뛰는 모션 */
         .running .horse-body {
             animation: gallop 0.25s infinite alternate ease-in-out;
         }
@@ -720,7 +720,7 @@
         const btnEmpty = document.getElementById('btnEmpty');
 
         /* ========================================================
-           STATE PERSISTENCE (앱 전환 시 요금 리셋 방지 엔진)
+           STATE PERSISTENCE (앱 전환 시 요금 리셋 방지)
         ======================================================== */
         function saveState() {
             const data = {
@@ -755,7 +755,6 @@
                 waitingSeconds = d.waitingSeconds || 0;
                 distanceAfterBase = d.distanceAfterBase || 0;
 
-                // 백그라운드 전환 시간 보정
                 if (isDriving && d.savedTimestamp) {
                     const diffSec = Math.floor((Date.now() - d.savedTimestamp) / 1000);
                     if (diffSec > 0 && diffSec < 7200) {
@@ -816,41 +815,65 @@
         }
 
         /* ========================================================
-           GPS & DEAD RECKONING
+           GPS & DEAD RECKONING ENGINE (4중 오류 필터 적용)
         ======================================================== */
         function handleGpsSuccess(pos) {
             const now = Date.now();
+            const accuracy = pos.coords.accuracy;
+
+            // [방어 1] 정확도 40m 초과 시 기지국 튐 무시
+            if (accuracy && accuracy > 40) {
+                gpsDot.className = 'gps-dot amber';
+                gpsText.textContent = `GPS 미약(${Math.round(accuracy)}m)`;
+                return;
+            }
+
             lastGpsTime = now;
             drTag.style.display = 'none';
-
             gpsDot.className = 'gps-dot green';
             gpsText.textContent = 'GPS 정상';
 
             let speedKmh = 0;
-            if (pos.coords.speed !== null && !isNaN(pos.coords.speed)) {
-                speedKmh = Math.max(0, pos.coords.speed * 3.6);
+            const rawSpeed = pos.coords.speed;
+
+            // [방어 2] 스마트폰 하드웨어 GPS 속도 우선 사용
+            if (rawSpeed !== null && !isNaN(rawSpeed) && rawSpeed >= 0) {
+                speedKmh = rawSpeed * 3.6;
             } else if (lastPos) {
                 const dt = (now - lastPos.time) / 1000;
-                if (dt > 0) {
+                // [방어 3] 0.8초 미만의 미세 시간 나눗셈 폭발 원천 방지
+                if (dt >= 0.8) {
                     const d = calculateDistance(lastPos.lat, lastPos.lon, pos.coords.latitude, pos.coords.longitude);
                     speedKmh = (d / dt) * 3.6;
+                } else {
+                    speedKmh = currentSpeedKm;
                 }
             }
 
-            // 정차 시 GPS 튐 필터 (< 4 km/h)
-            if (speedKmh < 4) {
+            // [방어 4] 물리 한계 컷: 180 km/h 초과 시 100% 오류 차단
+            if (speedKmh > 180) {
+                console.warn("비정상 속도 감지 차단:", speedKmh);
+                return;
+            }
+
+            // 정차 시 지터 필터 (< 3.5 km/h)
+            if (speedKmh < 3.5) {
                 speedKmh = 0;
             }
 
-            currentSpeedKm = Math.round(speedKmh);
-
+            // 주행 중 이동 거리 계산 및 순간이동 텔레포트 차단
             if (isDriving && lastPos) {
-                const movedM = calculateDistance(lastPos.lat, lastPos.lon, pos.coords.latitude, pos.coords.longitude);
-                if (movedM > 1 && movedM < 250) {
-                    addMeters(movedM);
+                const dt = (now - lastPos.time) / 1000;
+                if (dt > 0.4) {
+                    const movedM = calculateDistance(lastPos.lat, lastPos.lon, pos.coords.latitude, pos.coords.longitude);
+                    const maxAllowedM = Math.max(15, dt * 50);
+                    if (movedM >= 1.5 && movedM <= maxAllowedM) {
+                        addMeters(movedM);
+                    }
                 }
             }
 
+            currentSpeedKm = Math.round(speedKmh);
             lastPos = {
                 lat: pos.coords.latitude,
                 lon: pos.coords.longitude,
@@ -870,7 +893,7 @@
             const now = Date.now();
             const elapsedSinceGps = (now - lastGpsTime) / 1000;
 
-            if (elapsedSinceGps > 3.5 && currentSpeedKm >= 20) {
+            if (elapsedSinceGps > 3.5 && currentSpeedKm >= 20 && currentSpeedKm <= 160) {
                 drTag.style.display = 'block';
                 gpsDot.className = 'gps-dot amber';
                 gpsText.textContent = '터널 추측항법';
@@ -881,7 +904,7 @@
         }
 
         /* ========================================================
-           UI UPDATE & HORSE ANIMATION (정방향 전진 달리기)
+           UI UPDATE & HORSE ANIMATION (정방향 달리기)
         ======================================================== */
         function updateUI() {
             const totalFare = meterFare + tollCost;
@@ -931,6 +954,7 @@
                 tripSeconds = 0;
                 waitingSeconds = 0;
                 distanceAfterBase = 0;
+                currentSpeedKm = 0;
             } else {
                 isDriving = true;
                 isPaid = false;
