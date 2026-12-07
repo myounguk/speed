@@ -1,15 +1,17 @@
 {
-  "name": "N-METER 택시미터기",
+  "name": "N-METER 택시 N빵 미터기",
   "short_name": "N-METER",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#08090a",
   "theme_color": "#08090a",
+  "orientation": "portrait",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/3448/3448339.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "logo.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
